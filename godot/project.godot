@@ -7,15 +7,11 @@ config_version=5
 
 config/name="루시드 리버시"
 config/version="2.2.2"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://studio_startup.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 config/icon="res://icon.svg"
-boot_splash/bg_color=Color(0.976471, 0.984314, 0.984314, 1)
-boot_splash/show_image=true
-boot_splash/image="res://assets/branding/seori-labs-boot-splash-1024.png"
-boot_splash/stretch_mode=1
-boot_splash/use_filter=true
-boot_splash/minimum_display_time=0
+boot_splash/bg_color=Color(0.00784314, 0.0431373, 0.0862745, 1)
+boot_splash/show_image=false
 
 [display]
 
@@ -29,6 +25,7 @@ window/handheld/orientation=1
 
 renderer/rendering_method="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.00784314, 0.0431373, 0.0862745, 1)
 
 [editor_plugins]
 

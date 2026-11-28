@@ -722,6 +722,8 @@ func _load_or_start() -> void:
 func _build_ui() -> void:
 	_hinted_move.clear()
 	for child in get_children():
+		if child.name == &"StudioLayer":
+			continue
 		# GA4 전송기·광고 어댑터 같은 백그라운드 서비스 노드는 UI 재구성 시 삭제하지 않는다.
 		# (_build_ui 는 _ready 외에 테마/난이도/언어 변경에서도 재호출되며 get_children 을 전부 지운다.
 		#  이걸 지우면 광고가 초기화 직후 사라지고 GA4 전송기도 game_open 이후 이벤트를 못 보낸다.)
