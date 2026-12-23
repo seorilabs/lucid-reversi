@@ -1,0 +1,62 @@
+[
+  {
+    "id": "obs-opti-reversi-1",
+    "game": "Reversi.",
+    "developer": "Optime Software LLC",
+    "genre": "casual-puzzle",
+    "platform": "ios",
+    "observedAt": "2026-12-23",
+    "source": {
+      "type": "store-screenshot",
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/b5/36/6b/b5366bb0-0867-71af-a3f0-46f959175250/mzm.fkmnlbbh.png/392x696bb.png"
+    },
+    "scene": "battle",
+    "topic": "hud-layers",
+    "observation": "판 위에는 돌보다 작은 점과 직전 수를 알리는 별도 면이 있다. 이름과 돌 수는 판 아래에서 각 선수별로 읽힌다.",
+    "measurements": {
+      "scoreGroups": 2
+    },
+    "measurementMethod": "static-visual",
+    "notes": "리버시 보드게임. 스키마에서 가까운 casual-puzzle로 분류했다. 미국 App Store의 첫 iPhone 이미지에서 대국 영역만 보았다."
+  },
+  {
+    "id": "obs-vm-reversi-1",
+    "game": "™ Reversi",
+    "developer": "VM Mobile Team",
+    "genre": "casual-puzzle",
+    "platform": "ios",
+    "observedAt": "2026-12-23",
+    "source": {
+      "type": "store-screenshot",
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource126/v4/81/e8/9e/81e89e81-c2bb-c096-149e-cfb18d1c3477/b7f05412-b8e7-49ed-9264-35c7f2799903_5.5-inch_Screenshot_1.png/392x696bb.png"
+    },
+    "scene": "battle",
+    "topic": "button-hierarchy",
+    "observation": "아이콘 버튼 네 개를 대국판에서 떼어 상단에 배치했다. 돌과 착수점이 있는 영역에는 도구가 겹치지 않는다.",
+    "measurements": {
+      "visibleTopTools": 4
+    },
+    "measurementMethod": "static-visual",
+    "notes": "리버시 보드게임. 스키마에서 가까운 casual-puzzle로 분류했다. 미국 App Store의 첫 iPhone 이미지에서 대국 영역만 보았다."
+  },
+  {
+    "id": "obs-wang-reversi-1",
+    "game": "Reversi (Othello·)",
+    "developer": "晓俊 王",
+    "genre": "casual-puzzle",
+    "platform": "ios",
+    "observedAt": "2026-12-23",
+    "source": {
+      "type": "store-screenshot",
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple128/v4/34/04/8d/34048dd7-c41a-f390-a5ac-6018381b9931/pr_source.jpg/392x696bb.jpg"
+    },
+    "scene": "battle",
+    "topic": "number-format",
+    "observation": "판 바로 위에 두 선수의 돌과 숫자를 좌우 대칭으로 놓았다. 흑백 돌이 각 숫자의 주인을 알려 준다.",
+    "measurements": {
+      "scoreGroups": 2
+    },
+    "measurementMethod": "static-visual",
+    "notes": "리버시 보드게임. 스키마에서 가까운 casual-puzzle로 분류했다. 미국 App Store의 첫 iPhone 이미지에서 대국 영역만 보았다."
+  }
+]
