@@ -146,6 +146,7 @@ func _ai_match() -> void:
 		var center: Vector2 = cell.get_global_rect().get_center()
 		driver._push_button(center, true)
 		driver._push_button(center, false)
+	await driver.frames(1)
 	driver.step("rapid second move blocked while chips wait for flip", game.input_locked and game.state.move_history.size() == 1 and game.player_chip.value == 2)
 	await _settle()
 	driver.step("AI responds with a searched move", game.state.move_history.size() >= 2 and game._ai_sync_fallback_count > 0)
@@ -241,12 +242,17 @@ func _ai_finish() -> void:
 	var stats: Dictionary = game.state.stats.BEGINNER
 	driver.expect_equal("one result counted", int(stats.wins) + int(stats.draws) + int(stats.losses), 1)
 	driver.step("white wins 35 to 1", game.result_score_label.text == "35 : 1")
-	var best: String = game._t("result_highlight_flip") % [game._piece_label(EngineRules.WHITE), "F1", 5]
-	driver.step("best flip is white F1", best in game.result_highlights_label.text)
+	var best: String = game._t("result_highlight_flip") % [game._piece_label(EngineRules.WHITE), "A6", 5]
+	driver.step("best flip is white A6", best in game.result_highlights_label.text)
 	await create_timer(0.43).timeout
 	await driver.shot("03b-medal")
 	await create_timer(0.85).timeout
 	await driver.shot("03b-ai-result-stats")
+	await _tap(game.result_move_list_button, "verify the best flip in the move list")
+	var row: Control = game.move_list_rows[27] if game.move_list_rows.size() > 27 else null
+	var marker := row.find_child("MoveListCoordinate", true, false) as Label if row != null else null
+	driver.step("move 28 on the scoreboard matches A6 in the log", marker != null and marker.text == "A6" and marker.text in game.result_highlights_label.text)
+	await _tap(game.move_list_close_button, "return from winning move list")
 	await _tap(game.result_restart_button, "restart after AI game")
 	await _settle()
 	await _tap(game.black_button, "choose black")

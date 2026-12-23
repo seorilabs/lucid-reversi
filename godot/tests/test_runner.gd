@@ -4483,12 +4483,15 @@ func _test_eclipse_feedback() -> bool:
 	main._render()
 	await get_tree().process_frame
 	var hundred_ok: bool = main.player_score_label.text == "100" and main.player_score_label.get_global_rect().end.x <= main.ai_score_label.get_global_rect().position.x - 116
+	var names_ok: bool = main.player_info_label.get_global_rect().position.x - main.player_stone_view.get_global_rect().end.x >= 20.0 \
+		and main.ai_stone_view.get_global_rect().position.x - main.ai_info_label.get_global_rect().end.x >= 20.0
 	_rm_user(main._save_path)
 	_rm_user(main._prefs_path)
 	main.queue_free()
 	return (
 		_assert(first_ok and second_ok and undo_ok and instant_ok, "AC2: flip settles scores, undo cancels flight, reduced motion is instant")
 		and _assert(focus_ok and sound_ok, "AC3: modal returns focus and silent board cells skip tap SFX")
+		and _assert(names_ok, "AC3: a brass rim separates names and stones in both seats")
 		and _assert(hundred_ok, "AC3: 100 stones fit beside the moon at maximum text size")
 	)
 
@@ -4562,7 +4565,7 @@ func _test_adaptive_vertical_layout() -> bool:
 	var board_frame := main.find_child("BoardFrame", true, false) as PanelContainer
 	main._update_adaptive_vertical_spacing(baseline_window)
 	await get_tree().process_frame
-	var baseline_y: float = main.gameplay_strip.position.y
+	var baseline_y: float = main.gameplay_strip.global_position.y
 	var baseline_layout_ok: bool = main.adaptive_play_focus_slot.get_theme_constant("margin_top") == 0 \
 		and root != null \
 		and root.get_child_count() == 6 \
@@ -4572,8 +4575,9 @@ func _test_adaptive_vertical_layout() -> bool:
 		and main.adaptive_play_focus_slot.get_child(0) == main.gameplay_strip
 	main._update_adaptive_vertical_spacing(tall_window)
 	await get_tree().process_frame
-	var tall_shift_ok: bool = main.adaptive_play_focus_slot.get_theme_constant("margin_top") == tall_surplus \
-		and is_equal_approx(main.gameplay_strip.position.y - baseline_y, float(tall_surplus))
+	var tall_spacing: int = root.get_theme_constant("separation") - 7
+	var tall_shift_ok: bool = tall_spacing * 4 == tall_surplus \
+		and is_equal_approx(main.gameplay_strip.global_position.y - baseline_y, float(tall_spacing * 3))
 	var board_fit_ok: bool = board_frame != null \
 		and int(board_frame.custom_minimum_size.x) == board_width \
 		and board_frame.size_flags_horizontal == Control.SIZE_SHRINK_CENTER
@@ -4804,7 +4808,7 @@ func _test_new_game_confirmation_guard() -> bool:
 		and main.new_game_confirmation_cancel_button.text == "취소"
 
 	main.new_game_confirmation_cancel_button.emit_signal("pressed")
-	await get_tree().create_timer(0.18).timeout
+	await get_tree().create_timer(0.27).timeout
 	await get_tree().process_frame
 	var cancel_preserves_ok: bool = !main.new_game_confirmation_overlay.visible \
 		and main.state["board"] == before_board \
@@ -4812,7 +4816,7 @@ func _test_new_game_confirmation_guard() -> bool:
 
 	main.new_game_button.emit_signal("pressed")
 	main.new_game_confirmation_confirm_button.emit_signal("pressed")
-	await get_tree().create_timer(0.18).timeout
+	await get_tree().create_timer(0.27).timeout
 	await get_tree().process_frame
 	var confirm_starts_ok: bool = !main.new_game_confirmation_overlay.visible \
 		and main.state["move_history"].is_empty() \
@@ -4844,7 +4848,7 @@ func _test_new_game_confirmation_guard() -> bool:
 		and main.state["board"] == before_board \
 		and main.state["move_history"] == before_history
 	main.new_game_confirmation_cancel_button.emit_signal("pressed")
-	await get_tree().create_timer(0.18).timeout
+	await get_tree().create_timer(0.27).timeout
 	main.black_button.emit_signal("pressed")
 	await get_tree().process_frame
 	var black_guard_ok: bool = main.new_game_confirmation_overlay.visible \
@@ -4852,7 +4856,7 @@ func _test_new_game_confirmation_guard() -> bool:
 		and main.state["board"] == before_board \
 		and main.state["move_history"] == before_history
 	main.new_game_confirmation_cancel_button.emit_signal("pressed")
-	await get_tree().create_timer(0.18).timeout
+	await get_tree().create_timer(0.27).timeout
 
 	main._set_locale("en", false)
 	await get_tree().process_frame
@@ -4864,7 +4868,7 @@ func _test_new_game_confirmation_guard() -> bool:
 		and main.new_game_confirmation_confirm_button.text == "CONFIRM" \
 		and main.new_game_confirmation_cancel_button.text == "CANCEL"
 	main.new_game_confirmation_cancel_button.emit_signal("pressed")
-	await get_tree().create_timer(0.18).timeout
+	await get_tree().create_timer(0.27).timeout
 
 	main.queue_free()
 	_rm_user(save_path)
@@ -5371,7 +5375,7 @@ func _test_game_highlights_ui_and_restore() -> bool:
 		and main.result_overlay.is_ancestor_of(main.result_highlights_panel) \
 		and main.result_highlights_title_label.text == "이 판 하이라이트" \
 		and main.result_highlights_label.text == (
-			"최대 뒤집기 · 흑 H1 · 6개\n"
+			"최대 뒤집기 · 흑 A8 · 6개\n"
 			+ "코너 확보 · 흑 2 / 백 2\n"
 			+ "최대 우세 · 백 +32"
 		)
@@ -5381,7 +5385,7 @@ func _test_game_highlights_ui_and_restore() -> bool:
 	var english_ok: bool = main.result_highlights_panel.visible \
 		and main.result_highlights_title_label.text == "GAME HIGHLIGHTS" \
 		and main.result_highlights_label.text == (
-			"BIGGEST FLIP · BLACK H1 · 6\n"
+			"BIGGEST FLIP · BLACK A8 · 6\n"
 			+ "CORNERS · BLACK 2 / WHITE 2\n"
 			+ "PEAK LEAD · WHITE +32"
 		)

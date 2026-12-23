@@ -855,10 +855,12 @@ func _update_adaptive_vertical_spacing(window_size: Vector2i = Vector2i.ZERO) ->
 	var measured_size := window_size
 	if measured_size == Vector2i.ZERO:
 		measured_size = Vector2i(get_viewport().get_visible_rect().size)
-	adaptive_play_focus_slot.add_theme_constant_override(
-		"margin_top",
-		maxi(0, adaptive_vertical_surplus(measured_size) - _vertical_insets()),
-	)
+	var extra := maxi(0, adaptive_vertical_surplus(measured_size) - _vertical_insets())
+	var root := adaptive_play_focus_slot.get_parent() as VBoxContainer
+	var gaps := 5 if replay_active else 4
+	var spacing := floori(float(extra) / gaps)
+	root.add_theme_constant_override("separation", 7 + spacing)
+	adaptive_play_focus_slot.add_theme_constant_override("margin_top", extra % gaps)
 
 
 func _vertical_insets() -> int:
@@ -1458,6 +1460,7 @@ func _build_result_overlay() -> void:
 	result_score_label.custom_minimum_size = Vector2(222, 96)
 	result_score_label.theme_type_variation = "TitleLabel"
 	result_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	result_score_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	result_score_label.add_theme_font_size_override("font_size", _font_size(60))
 	result_score_label.add_theme_color_override("font_color", _theme_color("accent"))
 	_apply_text_visibility(result_score_label, 3, _theme_color("accent"))
@@ -2220,10 +2223,7 @@ func _render_move_list() -> void:
 
 		var coordinate_label := Label.new()
 		coordinate_label.name = "MoveListCoordinate"
-		coordinate_label.text = move_coordinate(
-			int(move.get("y", -1)),
-			int(move.get("x", -1)),
-		)
+		coordinate_label.text = _history_coordinate(move)
 		coordinate_label.custom_minimum_size = Vector2(72, 0)
 		coordinate_label.add_theme_font_size_override("font_size", _font_size(20))
 		coordinate_label.add_theme_color_override("font_color", _theme_color("accent"))
@@ -2902,7 +2902,9 @@ func _close_replay() -> void:
 func _update_replay_controls() -> void:
 	if replay_controls == null:
 		return
-	replay_controls.visible = replay_active
+	if replay_controls.visible != replay_active:
+		replay_controls.visible = replay_active
+		_update_adaptive_vertical_spacing()
 	if gameplay_strip != null:
 		gameplay_strip.visible = !replay_active
 	if !replay_active:
@@ -3128,7 +3130,7 @@ func _maybe_play_ai_turn() -> void:
 	ai_move_pending = true
 	input_locked = true
 	status_label.text = _t("status_ai_thinking")
-	Eclipse.fit(status_label, 142, _font_size(26))
+	Eclipse.fit(status_label, 125, _font_size(26))
 	var expected_game_seed: int = int(state.get("game_seed", -1))
 	var expected_history_size: int = state.get("move_history", []).size()
 	var target_delay: float = _sample_ai_think_delay()
@@ -3403,13 +3405,13 @@ func _render(defer_score := false) -> void:
 	for label in [player_score_label, ai_score_label]:
 		Eclipse.fit(label, 70, _font_size(62))
 	for label in [player_info_label, ai_info_label]:
-		Eclipse.fit(label, 75, _font_size(22))
+		Eclipse.fit(label, 60, _font_size(22))
 	var player_score := black_score if player_stone == ReversiEngine.BLACK else white_score
 	var ai_score := white_score if player_stone == ReversiEngine.BLACK else black_score
 
 	status_label.text = _status_text()
 	turn_stone.texture = _texture_for_stone(int(state.get("current_turn", ReversiEngine.NONE)))
-	Eclipse.fit(status_label, 142, _font_size(26))
+	Eclipse.fit(status_label, 125, _font_size(26))
 	move_count_label.text = _t("move_list_entry") % [
 		state.get("move_history", []).size(),
 		_last_move_text(),
@@ -3868,10 +3870,7 @@ func _update_result_highlights() -> void:
 	if summary.is_empty():
 		return
 	var max_flip_move: Dictionary = summary.get("max_flip_move", {})
-	var coordinate := move_coordinate(
-		int(max_flip_move.get("x", -1)),
-		int(max_flip_move.get("y", -1)),
-	)
+	var coordinate := _history_coordinate(max_flip_move)
 	result_highlights_title_label.text = _t("result_highlights_title")
 	result_highlights_label.text = "\n".join(PackedStringArray([
 		_t("result_highlight_flip") % [
@@ -4101,14 +4100,16 @@ static func move_coordinate(column: int, row: int) -> String:
 	return "%s%d" % ["ABCDEFGHIJKLMNOPQRSTUVWXYZ".substr(column, 1), row + 1]
 
 
+static func _history_coordinate(move: Dictionary) -> String:
+	# 엔진은 board[행][열]에 둔다. 표기는 열 문자와 행 번호 순서다.
+	return move_coordinate(int(move.get("y", -1)), int(move.get("x", -1)))
+
+
 func _last_move_text() -> String:
 	var last_move: Dictionary = state.get("last_move", {})
 	if last_move.is_empty():
 		return "--"
-	return move_coordinate(
-		int(last_move.get("y", -1)),
-		int(last_move.get("x", -1)),
-	)
+	return _history_coordinate(last_move)
 
 
 func _advantage_text(player_score: int, ai_score: int) -> String:

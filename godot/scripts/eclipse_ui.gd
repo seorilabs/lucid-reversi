@@ -132,10 +132,16 @@ static func scores(parent: Control, left: bool, pixels: int) -> Dictionary:
 	var info := caption("", Rect2(), 22, Ivory if left else Ink)
 	info.add_theme_constant_override("outline_size", 0)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# 돌의 황동 테두리는 텍스처보다 넓다. 두 글줄 모두 장식 안쪽에 남긴다.
+	var inset := Control.new()
+	inset.custom_minimum_size.x = 10
+	inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(inset)
 	row.add_child(info)
-	row.move_child(info, 1)
-	if not left:
-		row.move_child(score, 0)
+	if left:
+		row.move_child(score, -1)
+	else:
+		row.move_child(info, 2)
 		row.move_child(stone, -1)
 	return {"score": score, "info": info, "stone": stone, "chip": chip}
 
