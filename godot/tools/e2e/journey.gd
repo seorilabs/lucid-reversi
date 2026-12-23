@@ -141,7 +141,13 @@ func _ai_match() -> void:
 	await _tap(game.hint_button, "show hint")
 	await driver.shot("02a-hint")
 	driver.step("one legal hint", not game._hinted_move.is_empty())
-	await _play_one_move()
+	# 두 번째 입력은 첫 뒤집힘이 진행 중인 같은 프레임에 보낸다.
+	for cell in [game.cell_buttons[2][3], game.cell_buttons[2][2]]:
+		var center: Vector2 = cell.get_global_rect().get_center()
+		driver._push_button(center, true)
+		driver._push_button(center, false)
+	driver.step("rapid second move blocked while chips wait for flip", game.input_locked and game.state.move_history.size() == 1 and game.player_chip.value == 2)
+	await _settle()
 	driver.step("AI responds with a searched move", game.state.move_history.size() >= 2 and game._ai_sync_fallback_count > 0)
 	await _tap(game.move_count_label, "open move list")
 	driver.step("move list contains played moves", game.move_list_overlay.visible and game.move_list_rows.size() >= 2)

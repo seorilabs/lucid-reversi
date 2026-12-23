@@ -4442,6 +4442,9 @@ func _test_board_coordinate_labels() -> bool:
 
 func _test_eclipse_feedback() -> bool:
 	var main = load("res://scenes/main.tscn").instantiate()
+	# AI 회귀가 남긴 백 대국을 읽으면 두 수 뒤에도 무르기를 할 수 없다.
+	main._save_path = "user://eclipse_feedback_%s.json" % OS.get_process_id()
+	main._prefs_path = "user://eclipse_feedback_prefs_%s.json" % OS.get_process_id()
 	add_child(main)
 	await get_tree().process_frame
 	main.state = ReversiEngine.create_new_game(ReversiEngine.BLACK, "MEDIUM")
@@ -4480,6 +4483,8 @@ func _test_eclipse_feedback() -> bool:
 	main._render()
 	await get_tree().process_frame
 	var hundred_ok: bool = main.player_score_label.text == "100" and main.player_score_label.get_global_rect().end.x <= main.ai_score_label.get_global_rect().position.x - 116
+	_rm_user(main._save_path)
+	_rm_user(main._prefs_path)
 	main.queue_free()
 	return (
 		_assert(first_ok and second_ok and undo_ok and instant_ok, "AC2: flip settles scores, undo cancels flight, reduced motion is instant")

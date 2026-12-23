@@ -497,6 +497,7 @@ const TEXT := {
 
 const BG_COLOR := Color(0.018, 0.020, 0.023, 1.0)
 const HUD_COLOR := Color(0.050, 0.047, 0.043, 0.97)
+const HUD_DARK := Color(0.025, 0.024, 0.023, 0.98)
 const TEXT_PRIMARY := Color(0.955, 0.925, 0.855, 1.0)
 const TEXT_MUTED := Color(0.69, 0.67, 0.62, 1.0)
 const ACCENT := Color(0.92, 0.82, 0.62, 1.0)
@@ -625,6 +626,8 @@ var result_overlay: ColorRect
 var result_panel: PanelContainer
 var result_winner_stone_view: TextureRect
 var result_title_label: Label
+var result_left_stone: TextureRect
+var result_right_stone: TextureRect
 var result_score_label: Label
 var result_detail_label: Label
 var result_highlights_panel: PanelContainer
@@ -1438,13 +1441,28 @@ func _build_result_overlay() -> void:
 	result_burst.position = Vector2(180, 98)
 	medal.add_child(result_burst)
 
+	var tally := PanelContainer.new()
+	tally.add_theme_stylebox_override("panel", _make_style(_theme_color("hud_dark"), 2, Eclipse.Gold.darkened(0.24), 22))
+	box.add_child(tally)
+	var line := HBoxContainer.new()
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_theme_constant_override("separation", 26)
+	tally.add_child(line)
+	result_left_stone = Eclipse.art(null, Rect2())
+	result_right_stone = Eclipse.art(null, Rect2())
+	for stone in [result_left_stone, result_right_stone]:
+		stone.custom_minimum_size = Vector2(68, 68)
+		stone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	line.add_child(result_left_stone)
 	result_score_label = Label.new()
+	result_score_label.custom_minimum_size = Vector2(222, 96)
 	result_score_label.theme_type_variation = "TitleLabel"
 	result_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	result_score_label.add_theme_font_size_override("font_size", _font_size(60))
 	result_score_label.add_theme_color_override("font_color", _theme_color("accent"))
 	_apply_text_visibility(result_score_label, 3, _theme_color("accent"))
-	box.add_child(result_score_label)
+	line.add_child(result_score_label)
+	line.add_child(result_right_stone)
 
 	result_detail_label = Label.new()
 	result_detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1492,6 +1510,7 @@ func _build_result_overlay() -> void:
 	result_stats_label.add_theme_color_override("font_color", _theme_color("text_primary"))
 	_apply_text_visibility(result_stats_label, 1, _theme_color("text_primary"))
 	box.add_child(result_stats_label)
+	box.move_child(result_stats_label, 2)
 
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 10)
@@ -1725,7 +1744,7 @@ func _build_puzzle_overlay() -> void:
 	puzzle_overlay = ColorRect.new()
 	puzzle_overlay.name = "PuzzleOverlay"
 	puzzle_overlay.visible = false
-	puzzle_overlay.color = Color(0.005, 0.008, 0.014, 0.72)
+	puzzle_overlay.color = Color(_theme_color("hud_dark"), 0.72)
 	puzzle_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	puzzle_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	puzzle_overlay.gui_input.connect(_on_puzzle_overlay_gui_input)
@@ -2061,7 +2080,7 @@ func _build_move_list_overlay() -> void:
 	move_list_overlay = ColorRect.new()
 	move_list_overlay.name = "MoveListOverlay"
 	move_list_overlay.visible = false
-	move_list_overlay.color = Color(0.005, 0.008, 0.014, 0.72)
+	move_list_overlay.color = Color(_theme_color("hud_dark"), 0.72)
 	move_list_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	move_list_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	layers.layer("Popup").add_child(move_list_overlay)
@@ -3002,8 +3021,9 @@ func _sync_identity_labels() -> void:
 		player_stone_view.texture = _texture_for_stone(ReversiEngine.BLACK)
 		ai_stone_view.texture = _texture_for_stone(ReversiEngine.WHITE)
 		return
-	player_info_label.text = "%s\n%s" % [_t("you"), _piece_label(player_stone)]
-	ai_info_label.text = "%s\n%s" % [_t("ai"), _piece_label(ReversiEngine.opponent(player_stone))]
+	var separator := " / " if _current_locale_id() == "ko" else "\n"
+	player_info_label.text = _t("you") + separator + _piece_label(player_stone)
+	ai_info_label.text = _t("ai") + separator + _piece_label(ReversiEngine.opponent(player_stone))
 	player_stone_view.texture = _texture_for_stone(player_stone)
 	ai_stone_view.texture = _texture_for_stone(ReversiEngine.opponent(player_stone))
 
@@ -3899,6 +3919,10 @@ func _update_puzzle_result_overlay(black_score: int, white_score: int) -> void:
 
 
 func _show_result_overlay(winner: int) -> void:
+	var left := ReversiEngine.BLACK if _is_local_game() else player_stone
+	result_left_stone.texture = _texture_for_stone(left)
+	result_right_stone.texture = _texture_for_stone(ReversiEngine.opponent(left))
+	Eclipse.fit(result_score_label, 255, _font_size(60))
 	result_overlay.visible = true
 	var has_winner := winner == ReversiEngine.BLACK or winner == ReversiEngine.WHITE
 	var celebrate := _puzzle_success if _is_puzzle_active() else has_winner and (_is_local_game() or winner == player_stone)
@@ -4494,7 +4518,7 @@ func _theme_config(theme_id: String = "") -> Dictionary:
 			config = {
 				"bg": Color(0.018, 0.034, 0.052, 1.0),
 				"hud": Color(0.055, 0.095, 0.125, 1.0),
-
+				"hud_dark": Color(0.032, 0.055, 0.08, 1.0),
 				"board_frame": Color(0.0, 0.045, 0.078, 1.0),
 				"board_frame_border": Color(0.22, 0.72, 0.86, 0.45),
 				"board_surface": Color(0.055, 0.42, 0.48, 1.0),
@@ -4512,7 +4536,7 @@ func _theme_config(theme_id: String = "") -> Dictionary:
 			config = {
 				"bg": Color(0.045, 0.031, 0.024, 1.0),
 				"hud": Color(0.135, 0.09, 0.055, 1.0),
-
+				"hud_dark": Color(0.075, 0.047, 0.032, 1.0),
 				"board_frame": Color(0.045, 0.022, 0.012, 1.0),
 				"board_frame_border": Color(0.76, 0.36, 0.12, 0.45),
 				"board_surface": Color(0.31, 0.34, 0.15, 1.0),
@@ -4530,7 +4554,7 @@ func _theme_config(theme_id: String = "") -> Dictionary:
 			config = {
 				"bg": Color(0.018, 0.035, 0.024, 1.0),
 				"hud": Color(0.055, 0.105, 0.070, 1.0),
-
+				"hud_dark": Color(0.025, 0.060, 0.038, 1.0),
 				"board_frame": Color(0.008, 0.014, 0.010, 1.0),
 				"board_frame_border": Color(0.34, 0.45, 0.30, 0.72),
 				"board_surface": Color(0.055, 0.31, 0.135, 1.0),
@@ -4548,7 +4572,7 @@ func _theme_config(theme_id: String = "") -> Dictionary:
 			config = {
 				"bg": Color(0.055, 0.027, 0.050, 1.0),
 				"hud": Color(0.145, 0.066, 0.115, 1.0),
-
+				"hud_dark": Color(0.085, 0.038, 0.070, 1.0),
 				"board_frame": Color(0.050, 0.018, 0.038, 1.0),
 				"board_frame_border": Color(0.92, 0.48, 0.64, 0.58),
 				"board_surface": Color(0.46, 0.18, 0.27, 1.0),
@@ -4566,7 +4590,7 @@ func _theme_config(theme_id: String = "") -> Dictionary:
 			config = {
 				"bg": BG_COLOR,
 				"hud": HUD_COLOR,
-
+				"hud_dark": HUD_DARK,
 				"board_frame": Color(0.055, 0.047, 0.040, 1.0),
 				"board_frame_border": Color(0.72, 0.58, 0.37, 0.82),
 				"board_surface": Color("146858"),
