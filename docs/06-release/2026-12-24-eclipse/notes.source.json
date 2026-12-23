@@ -1,0 +1,17 @@
+{
+  "tag": "v2.3.0",
+  "markets": {
+    "googlePlay": {
+      "ko-KR": "- 달을 사이에 둔 흑백 점수판에서 돌이 뒤집힌 뒤 바뀐 점수를 확인할 수 있어요.\n- 마지막 수는 금색 모서리로, 다음에 둘 수 있는 칸은 고리로 표시해요.\n- 무르기와 힌트에 아이콘을 더하고, 승리하면 메달과 함께 결과를 보여 드려요.\n- 대국 결과에서 가장 많은 돌을 뒤집은 수의 좌표가 기보와 다르게 표시되던 문제를 고쳤어요.",
+      "en-US": "- A moon now separates the two scores. Watch the numbers change as the last stone flips.\n- Gold corners mark the last move. Rings show where you can play next.\n- Undo and Hint have new icons, and a medal celebrates your wins.\n- The move that flipped the most stones now shows the same coordinates in the results and move list.",
+      "ja-JP": "- 月を挟んで黒と白の石の数を表示し、石が裏返ると数字が変わります。\n- 直前に打ったマスは金色の四隅で、次に打てるマスは輪で示します。\n- 「一手戻す」と「ヒント」にアイコンを追加し、勝利時にメダルを表示するようにしました。\n- 最も多くの石を裏返した手の座標が、対局結果と棋譜で異なることがある不具合を修正しました。"
+    },
+    "appStore": {
+      "ko-KR": "- 달을 사이에 둔 흑백 점수판에서 돌이 뒤집힌 뒤 바뀐 점수를 확인할 수 있어요.\n- 마지막 수는 금색 모서리로, 다음에 둘 수 있는 칸은 고리로 표시해요.\n- 무르기와 힌트에 아이콘을 더하고, 승리하면 메달과 함께 결과를 보여 드려요.\n- 대국 결과에서 가장 많은 돌을 뒤집은 수의 좌표가 기보와 다르게 표시되던 문제를 고쳤어요.",
+      "en-US": "- A moon now separates the two scores. Watch the numbers change as the last stone flips.\n- Gold corners mark the last move. Rings show where you can play next.\n- Undo and Hint have new icons, and a medal celebrates your wins.\n- The move that flipped the most stones now shows the same coordinates in the results and move list."
+    },
+    "appsInToss": {
+      "ko-KR": "- 달을 사이에 둔 흑백 점수판에서 돌이 뒤집힌 뒤 바뀐 점수를 확인할 수 있어요.\n- 마지막 수는 금색 모서리로, 다음에 둘 수 있는 칸은 고리로 표시해요.\n- 무르기와 힌트에 아이콘을 더하고, 승리하면 메달과 함께 결과를 보여 드려요.\n- 대국 결과에서 가장 많은 돌을 뒤집은 수의 좌표가 기보와 다르게 표시되던 문제를 고쳤어요."
+    }
+  }
+}

@@ -19,5 +19,8 @@
   "redesign": true,
   "foundationRerun": true,
   "floorOverrides": [],
-  "release": null
+  "release": {
+    "markets": ["google-play", "app-store", "apps-in-toss"],
+    "until": "public"
+  }
 }
