@@ -1,0 +1,269 @@
+{
+  "out_dir": ".",
+  "items": [
+    {
+      "id": "ait-ko-01-match",
+      "kind": "screenshot",
+      "path": "apps-in-toss/release-assets/eclipse/ait/ko-KR/01-match.png",
+      "width": 636,
+      "height": 1048,
+      "sha256": "5e3a31d9a4b5dcdd92068cf8f7c73f4d01452a91368b94866f6eacc0465b499c"
+    },
+    {
+      "id": "ait-ko-02-settings",
+      "kind": "screenshot",
+      "path": "apps-in-toss/release-assets/eclipse/ait/ko-KR/02-settings.png",
+      "width": 636,
+      "height": 1048,
+      "sha256": "e2942e52360f2b3a1a33b04333a67289ed543467aa813fb6cb3153d7c34d3789"
+    },
+    {
+      "id": "ait-ko-03-puzzles",
+      "kind": "screenshot",
+      "path": "apps-in-toss/release-assets/eclipse/ait/ko-KR/03-puzzles.png",
+      "width": 636,
+      "height": 1048,
+      "sha256": "27fcb4f073abe0203c88dc6b650ae533f50af731976d096b95aff3f579737900"
+    },
+    {
+      "id": "ipad-en-01-match",
+      "kind": "screenshot",
+      "path": "app-store/release-assets/eclipse/ipad/en-US/01-match.png",
+      "width": 2048,
+      "height": 2732,
+      "sha256": "74bd91ef10a022cf3fb535c176ccfeadc4e75b5c99b91074c5b9174408893fb3"
+    },
+    {
+      "id": "ipad-en-02-settings",
+      "kind": "screenshot",
+      "path": "app-store/release-assets/eclipse/ipad/en-US/02-settings.png",
+      "width": 2048,
+      "height": 2732,
+      "sha256": "6cee8b26ea2bd732ac63f971f01964c7e0a3a547db6bd2d2d164e17366bd2758"
+    },
+    {
+      "id": "ipad-en-03-puzzles",
+      "kind": "screenshot",
+      "path": "app-store/release-assets/eclipse/ipad/en-US/03-puzzles.png",
+      "width": 2048,
+      "height": 2732,
+      "sha256": "bdac91f10c1d2aaa68c057b2fe8d086771ce13a1f4ce429fcad3d0248ed8d97a"
+    },
+    {
+      "id": "ipad-ko-01-match",
+      "kind": "screenshot",
+      "path": "app-store/release-assets/eclipse/ipad/ko/01-match.png",
+      "width": 2048,
+      "height": 2732,
+      "sha256": "fbb04b5021454e493e3c0cab6cc2006674349fba00afa98b061f4b4ce1cb3e47"
+    },
+    {
+      "id": "ipad-ko-02-settings",
+      "kind": "screenshot",
+      "path": "app-store/release-assets/eclipse/ipad/ko/02-settings.png",
+      "width": 2048,
+      "height": 2732,
+      "sha256": "7f37fc1f3ab45872095ba0e4e7d8aed5af350c4b65c97055520ff63aa52020da"
+    },
+    {
+      "id": "ipad-ko-03-puzzles",
+      "kind": "screenshot",
+      "path": "app-store/release-assets/eclipse/ipad/ko/03-puzzles.png",
+      "width": 2048,
+      "height": 2732,
+      "sha256": "23aaf7125034cf96f6f8d1f9a7484646a3a4e1c8ae776c9b337fa1720a6ddca4"
+    },
+    {
+      "id": "iphone-en-01-match",
+      "kind": "screenshot",
+      "path": "app-store/release-assets/eclipse/iphone/en-US/01-match.png",
+      "width": 1290,
+      "height": 2796,
+      "sha256": "7c6f3c35dc76013e1b9c7713f40d79baa902d90e249d1d209d5d6dafbca52bde"
+    },
+    {
+      "id": "iphone-en-02-settings",
+      "kind": "screenshot",
+      "path": "app-store/release-assets/eclipse/iphone/en-US/02-settings.png",
+      "width": 1290,
+      "height": 2796,
+      "sha256": "664ebf1ed9fba882308102eed7a0faaac13cb703ccdeabc25777357e7a9f6c7e"
+    },
+    {
+      "id": "iphone-en-03-puzzles",
+      "kind": "screenshot",
+      "path": "app-store/release-assets/eclipse/iphone/en-US/03-puzzles.png",
+      "width": 1290,
+      "height": 2796,
+      "sha256": "73e39c89c9862468689d9f8206a37b944cd1a4c008c2ee006ea64edef4a48af5"
+    },
+    {
+      "id": "iphone-ko-01-match",
+      "kind": "screenshot",
+      "path": "app-store/release-assets/eclipse/iphone/ko/01-match.png",
+      "width": 1290,
+      "height": 2796,
+      "sha256": "e7a7a7f6ca7cfd4f2ec2982aa2b80ff1701d0af932324fffdf265bfb692085fb"
+    },
+    {
+      "id": "iphone-ko-02-settings",
+      "kind": "screenshot",
+      "path": "app-store/release-assets/eclipse/iphone/ko/02-settings.png",
+      "width": 1290,
+      "height": 2796,
+      "sha256": "ab1c4f5371f34b28453ba5d55db628d45e9ed0e8a1edec8416eb88cb7314eac9"
+    },
+    {
+      "id": "iphone-ko-03-puzzles",
+      "kind": "screenshot",
+      "path": "app-store/release-assets/eclipse/iphone/ko/03-puzzles.png",
+      "width": 1290,
+      "height": 2796,
+      "sha256": "75e298cb971ee14429243e7a11b1a8e9f8bfe57d2c2ffe854c4eeddad3801517"
+    },
+    {
+      "id": "play-en-01-match",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/play/en-US/01-match.png",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "b646c37f412c41383d5a3fb0ef4640edca070e7b397e8c3f32f9e9a0e37d4b76"
+    },
+    {
+      "id": "play-en-02-settings",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/play/en-US/02-settings.png",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "6f7e1af3e14ed841b653df6829da00ed373ff1ba88695df1148cd9c3ac2d72a2"
+    },
+    {
+      "id": "play-en-03-puzzles",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/play/en-US/03-puzzles.png",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "a4b0869d138db3fd037a6abc7e06b1d51ab3dd7945a7b7db59ebd2a144383a5f"
+    },
+    {
+      "id": "play-en-04-theme-sakura",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/play/en-US/04-theme-sakura.png",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "ff414df4fb3cdd1b7c9b54efb27a3c2978961c3db715f4d45b6173d9552db501"
+    },
+    {
+      "id": "play-en-05-board-10x10",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/play/en-US/05-board-10x10.png",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "b659ab73c3a1d7d98042dd48c025d821bd0edc0cba8d760cff9954aeace1cd7e"
+    },
+    {
+      "id": "play-ja-01-match",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/play/ja-JP/01-match.png",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "5065b73790f2dd4a1add293113938fa395c7e1f78fc7681af3f357f7887ff0e3"
+    },
+    {
+      "id": "play-ja-02-settings",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/play/ja-JP/02-settings.png",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "76b96cae5dcdd739f67dc378861444cbaa9b1dc78d3878c9b79a2d6fa49654b6"
+    },
+    {
+      "id": "play-ja-03-puzzles",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/play/ja-JP/03-puzzles.png",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "588965c7b5dc9659c05fecb191ccd3a1bd7f28df9069bdffce45f2a2765dce38"
+    },
+    {
+      "id": "play-ja-04-theme-sakura",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/play/ja-JP/04-theme-sakura.png",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "2631addf0c4906ee37dfd643d11bbfc39304453353be6928ed97672ff98212ad"
+    },
+    {
+      "id": "play-ja-05-board-10x10",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/play/ja-JP/05-board-10x10.png",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "6e81ccaf128741602c1bedbd91fd6125d24ee3cb454b23423e5dc4e2decd0f13"
+    },
+    {
+      "id": "play-ko-01-match",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/play/ko-KR/01-match.png",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "2ec91282c27f2c4f5dd3d03c88cb0df5ef7749455023963c30f364cd728b870b"
+    },
+    {
+      "id": "play-ko-02-settings",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/play/ko-KR/02-settings.png",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "b100e749c07b4d49ab98c6224630504a0f9313a1b664147d86ce8f7e4a946685"
+    },
+    {
+      "id": "play-ko-03-puzzles",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/play/ko-KR/03-puzzles.png",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "5f570b7f21578709fb8e796a5c870cc769449dba16ad6b276571689408d6d71a"
+    },
+    {
+      "id": "play-ko-04-theme-sakura",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/play/ko-KR/04-theme-sakura.png",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "38d8ca7a5292c4544ef5f0f42ea136737eb5600bc6fd38945c3328dd607040b1"
+    },
+    {
+      "id": "play-ko-05-board-10x10",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/play/ko-KR/05-board-10x10.png",
+      "width": 1080,
+      "height": 1920,
+      "sha256": "d4d23990791005316a2f62d3bd6183a97e9a2b75231549009d5cd76fcd3a2b17"
+    },
+    {
+      "id": "tablet-ko-01-match",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/tablet/ko-KR/01-match.png",
+      "width": 1200,
+      "height": 1920,
+      "sha256": "a2c8f39181281c0d366fa65cf471647949334a91a4d7cdd3faf5e7d8447e506f"
+    },
+    {
+      "id": "tablet-ko-04-theme-sakura",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/tablet/ko-KR/04-theme-sakura.png",
+      "width": 1200,
+      "height": 1920,
+      "sha256": "9aa44d99222643482576e9a5b21770ddaab0adcc805719fc189f3b936a46c64c"
+    },
+    {
+      "id": "tablet-ko-05-board-10x10",
+      "kind": "screenshot",
+      "path": "play-store/release-assets/eclipse/tablet/ko-KR/05-board-10x10.png",
+      "width": 1200,
+      "height": 1920,
+      "sha256": "84008f511244deda6d4417a08ef4e05af8a466d160e300134a8e5d32e1970ca2"
+    }
+  ]
+}
