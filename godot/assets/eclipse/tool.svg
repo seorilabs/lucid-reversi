@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="104" viewBox="0 0 104 104">
+<defs>
+<linearGradient id="_brass" x1="0" y1="0" x2="1" y2=".42">
+<stop offset="0" stop-color="#76411e" stop-opacity="1"/>
+<stop offset="0.16666666666666666" stop-color="#ffe5a5" stop-opacity="1"/>
+<stop offset="0.3333333333333333" stop-color="#bf8543" stop-opacity="1"/>
+<stop offset="0.5" stop-color="#ffdf95" stop-opacity="1"/>
+<stop offset="0.6666666666666666" stop-color="#8b5020" stop-opacity="1"/>
+<stop offset="0.8333333333333334" stop-color="#fce6a8" stop-opacity="1"/>
+<stop offset="1" stop-color="#b16d28" stop-opacity="1"/>
+</linearGradient>
+<linearGradient id="_slate" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#305256" stop-opacity="1"/>
+<stop offset="0.5" stop-color="#183337" stop-opacity="1"/>
+<stop offset="1" stop-color="#0b1e23" stop-opacity="1"/>
+</linearGradient>
+</defs>
+<circle cx="52" cy="55" r="47" fill="#020708" stroke="none" stroke-width="1" />
+<circle cx="52" cy="50" r="46" fill="url(#_slate)" stroke="url(#_brass)" stroke-width="2.5" />
+<circle cx="52" cy="50" r="39" fill="none" stroke="#edd397" stroke-opacity="0.33" stroke-width="1.5" />
+</svg>

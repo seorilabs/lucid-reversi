@@ -115,6 +115,7 @@ func _ready() -> void:
 	ok = settings_menu_ok and ok
 	var consolidated_hud_ok := await _test_hud_information_consolidation()
 	ok = consolidated_hud_ok and ok
+	ok = await _test_eclipse_feedback() and ok
 	var moonlit_lacquer_skin_ok := await _test_moonlit_lacquer_skin()
 	ok = moonlit_lacquer_skin_ok and ok
 	var difficulty_description_ok := await _test_difficulty_description_subtitle()
@@ -186,6 +187,7 @@ func _ready() -> void:
 	ok = bgm_music_ok and ok
 	var haptic_ok := await _test_haptic_feedback()
 	ok = haptic_ok and ok
+	await get_tree().process_frame
 	get_tree().quit(0 if ok else 1)
 
 
@@ -226,6 +228,7 @@ func _test_safe_area_margins() -> bool:
 	var MainScript = load("res://scripts/bootstrap/main.gd")
 	# safe area 가 창 전체(inset 없음) → 네 마진 모두 0 (데스크톱/웹).
 	var full: Dictionary = MainScript.compute_safe_area_margins(Rect2i(0, 0, 1170, 2532), Vector2i(1170, 2532), Vector2(720, 1280))
+	var desktop: Dictionary = MainScript.compute_safe_area_margins(Rect2i(0, 1110, 1920, 988), Vector2i(360, 640), Vector2(720, 1280))
 	var zero_ok: bool = full["left"] == 0.0 and full["top"] == 0.0 and full["right"] == 0.0 and full["bottom"] == 0.0
 	# 상단 47px 노치 + 하단 34px 홈 인디케이터 → Y 스케일(vp.y/win.y) 반영, 좌우 0.
 	var sy: float = 1280.0 / 2532.0
@@ -238,6 +241,7 @@ func _test_safe_area_margins() -> bool:
 	var guard_ok: bool = guard["top"] == 0.0 and guard["bottom"] == 0.0
 	return (
 		_assert(zero_ok, "safe area full window gives zero margins")
+		and _assert(desktop == full, "AC1: a disjoint monitor rectangle must not displace the board")
 		and _assert(top_ok, "safe area top margin scaled to viewport")
 		and _assert(bottom_ok, "safe area bottom margin scaled to viewport")
 		and _assert(lr_ok, "safe area no left/right inset in portrait")
@@ -490,8 +494,8 @@ func _test_local_two_player_mode() -> bool:
 		and main.settings_overlay.visible \
 		and !main.black_button.visible \
 		and !main.white_button.visible \
-		and main.player_info_label.text == "흑 플레이어" \
-		and main.ai_info_label.text == "백 플레이어" \
+		and main.player_info_label.text == "흑\n플레이어" \
+		and main.ai_info_label.text == "백\n플레이어" \
 		and main.status_label.text == "흑 차례"
 
 	await main._on_cell_pressed(2, 3)
@@ -3019,7 +3023,7 @@ func _test_i18n_defaults_and_locale_switch() -> bool:
 	var font_ok: bool = main.theme != null and main.theme.default_font != null
 	var font_variation_ok: bool = font_ok and main.theme.default_font is FontVariation
 	var font_path_ok: bool = font_variation_ok \
-		and str(main.theme.default_font.base_font.resource_path).ends_with("DoHyeon-Regular.ttf")
+		and str(main.theme.default_font.base_font.resource_path).ends_with("NotoSansKR.ttf")
 	var text_visibility_ok: bool = main.status_label.get_theme_constant("outline_size") >= 1 \
 		and main.status_label.get_theme_color("font_outline_color").a > 0.0
 
@@ -3098,7 +3102,7 @@ func _test_japanese_locale_and_font_fallback() -> bool:
 		and main.black_button.text == "黒" \
 		and main.white_button.text == "白" \
 		and main.new_game_button.text == "新しい対局" \
-		and main.settings_button.text == "設定" \
+		and main.settings_button.tooltip_text == "設定" \
 		and main.haptic_toggle.text == "振動" \
 		and main.show_moves_toggle.text == "着手表示" \
 		and main._t("status_your_move") == "あなたの番"
@@ -3117,7 +3121,7 @@ func _test_japanese_locale_and_font_fallback() -> bool:
 	await get_tree().process_frame
 	var restored_locale_ok: bool = restored_main._current_locale_id() == "ja" \
 		and restored_main.black_button.text == "黒" \
-		and restored_main.settings_button.text == "設定"
+		and restored_main.settings_button.tooltip_text == "設定"
 	restored_main.queue_free()
 	_rm_user(prefs_path)
 	return (
@@ -3238,8 +3242,8 @@ func _test_settings_menu_keeps_playfield_focused() -> bool:
 	await get_tree().process_frame
 
 	var settings_hidden_ok: bool = main.settings_overlay != null and !main.settings_overlay.visible
-	var settings_button_ok: bool = main.settings_button != null and main.settings_button.text == "설정"
-	var strip_compact_ok: bool = main.gameplay_strip != null and main.gameplay_strip.custom_minimum_size.y <= 52
+	var settings_button_ok: bool = main.settings_button != null and main.settings_button.tooltip_text == "설정"
+	var strip_compact_ok: bool = main.gameplay_strip != null and main.gameplay_strip.custom_minimum_size.y <= 100
 	var momentum_strip_full_width_ok: bool = main.gameplay_strip != null \
 		and main.gameplay_strip.size_flags_horizontal == Control.SIZE_EXPAND_FILL \
 		and main.gameplay_strip.custom_minimum_size.x == 0
@@ -4436,6 +4440,54 @@ func _test_board_coordinate_labels() -> bool:
 	)
 
 
+func _test_eclipse_feedback() -> bool:
+	var main = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	main.state = ReversiEngine.create_new_game(ReversiEngine.BLACK, "MEDIUM")
+	main.state.settings.opponent_mode = "local"
+	main.state.settings.sound = false
+	main.state.settings.reduce_motion = false
+	main._build_ui()
+	main._render()
+	await get_tree().process_frame
+	var before := ReversiEngine.clone_board(main.state.board)
+	var first := ReversiEngine.play_move(main.state, 2, 3)
+	await main._render_with_animation(before, first)
+	var first_ok: bool = main.player_chip.value == 4 and main.ai_chip.value == 1 and is_instance_valid(main.flight)
+	before = ReversiEngine.clone_board(main.state.board)
+	await main._render_with_animation(before, ReversiEngine.play_move(main.state, 2, 2))
+	var second_ok: bool = main.player_chip.value == 3 and main.ai_chip.value == 3 and is_instance_valid(main.flight)
+	main._on_undo_pressed(false)
+	var undo_ok: bool = main.player_chip.value == 2 and main.ai_chip.value == 2 and !is_instance_valid(main.flight)
+	main.settings_button.grab_focus()
+	main._show_settings_menu()
+	var blocked: bool = !main.settings_button.has_focus() and main.screen_margin.focus_behavior_recursive == Control.FOCUS_BEHAVIOR_DISABLED
+	main._hide_settings_menu()
+	var focus_ok: bool = blocked and main.settings_button.has_focus()
+	main.settings_button.emit_signal("button_down")
+	var sound_ok: bool = main.ui_sfx.plays.get("tap", 0) == 1 and !main.ui_sfx.enabled and !main.cell_buttons[0][0].has_meta("ui_sfx")
+	main.state.settings.reduce_motion = true
+	before = ReversiEngine.clone_board(main.state.board)
+	await main._render_with_animation(before, ReversiEngine.play_move(main.state, 2, 3))
+	var instant_ok: bool = !is_instance_valid(main.flight) and main.player_chip.value == 4
+	main.state = ReversiEngine.create_new_game(ReversiEngine.BLACK, "MEDIUM", 10)
+	main.state.settings.font_scale = 1.3
+	main.state.settings.locale = "en"
+	for row in main.state.board:
+		row.fill(ReversiEngine.BLACK)
+	main._build_ui()
+	main._render()
+	await get_tree().process_frame
+	var hundred_ok: bool = main.player_score_label.text == "100" and main.player_score_label.get_global_rect().end.x <= main.ai_score_label.get_global_rect().position.x - 116
+	main.queue_free()
+	return (
+		_assert(first_ok and second_ok and undo_ok and instant_ok, "AC2: flip settles scores, undo cancels flight, reduced motion is instant")
+		and _assert(focus_ok and sound_ok, "AC3: modal returns focus and silent board cells skip tap SFX")
+		and _assert(hundred_ok, "AC3: 100 stones fit beside the moon at maximum text size")
+	)
+
+
 func _test_moonlit_lacquer_skin() -> bool:
 	var main_scene = load("res://scenes/main.tscn")
 	var main = main_scene.instantiate()
@@ -4445,42 +4497,24 @@ func _test_moonlit_lacquer_skin() -> bool:
 	var backdrop := main.find_child("MoonlitLacquerBackdrop", true, false) as TextureRect
 	var score_strip := main.find_child("ScoreStrip", true, false) as PanelContainer
 	var controls_strip := main.find_child("PlayControlsStrip", true, false) as PanelContainer
-	var score_style: StyleBoxTexture
-	var controls_style: StyleBoxTexture
-	var normal_style: StyleBoxFlat
-	var pressed_style: StyleBoxFlat
-	var disabled_style: StyleBoxFlat
-	if score_strip != null:
-		score_style = score_strip.get_theme_stylebox("panel") as StyleBoxTexture
-	if controls_strip != null:
-		controls_style = controls_strip.get_theme_stylebox("panel") as StyleBoxTexture
-	if main.new_game_button != null:
-		normal_style = main.new_game_button.get_theme_stylebox("normal") as StyleBoxFlat
-		pressed_style = main.new_game_button.get_theme_stylebox("pressed") as StyleBoxFlat
-		disabled_style = main.new_game_button.get_theme_stylebox("disabled") as StyleBoxFlat
+	var normal := main.new_game_button.get_theme_stylebox("normal") as StyleBoxTexture
+	var pressed := main.new_game_button.get_theme_stylebox("pressed") as StyleBoxTexture
+	var disabled := main.new_game_button.get_theme_stylebox("disabled") as StyleBoxTexture
 	var assets_ok: bool = (
-		backdrop != null
-		and backdrop.texture.resource_path
-			== "res://assets/art/ui/style/moonlit-lacquer-backdrop.png"
-		and score_style != null
-		and score_style.texture.resource_path
-			== "res://assets/art/ui/style/moonlit-lacquer-panel.png"
-		and controls_style != null
-		and controls_style.texture == score_style.texture
+		backdrop != null and score_strip != null and controls_strip != null
+		and main.find_child("HudLayers", true, false) != null
+		and main.find_child("UiSfx", true, false) != null
+		and main.player_score_label.get_parent().get_parent().get_script() != null
+		and not main.player_score_label.get_node("../Add").visible
+		and main.settings_button.size.y >= 99
+		and main.hint_button.size.y >= 99
+		and main.undo_button.size.x >= 99
 	)
-	var nine_slice_ok: bool = (
-		score_style != null
-		and is_equal_approx(score_style.texture_margin_left, 42.0)
-		and is_equal_approx(score_style.texture_margin_top, 28.0)
-		and is_equal_approx(score_style.texture_margin_right, 42.0)
-		and is_equal_approx(score_style.texture_margin_bottom, 28.0)
-	)
+	var nine_slice_ok: bool = normal != null and normal.texture_margin_left > 0 and normal.texture_margin_bottom > 0
 	var state_depth_ok: bool = (
-		normal_style != null
-		and pressed_style != null
-		and disabled_style != null
-		and normal_style.shadow_size > pressed_style.shadow_size
-		and pressed_style.shadow_size > disabled_style.shadow_size
+		normal != null and pressed != null and disabled != null
+		and normal.texture != pressed.texture and pressed.texture != disabled.texture
+		and normal.texture != disabled.texture
 	)
 	var classic_palette: Dictionary = main._theme_config("classic")
 	var palette_ok: bool = (
@@ -4492,8 +4526,8 @@ func _test_moonlit_lacquer_skin() -> bool:
 	main.queue_free()
 	await get_tree().process_frame
 	return (
-		_assert(assets_ok, "moonlit lacquer runtime uses the generated backdrop and panel")
-		and _assert(nine_slice_ok, "moonlit lacquer panel keeps its 9-slice margins")
+		_assert(assets_ok, "AC5: eclipse runtime has layered score chips, sound and reachable tools")
+		and _assert(nine_slice_ok, "AC5: eclipse primary skin has protected edges")
 		and _assert(state_depth_ok, "moonlit lacquer buttons distinguish normal pressed and disabled depth")
 		and _assert(palette_ok, "moonlit lacquer classic board keeps green felt and warm brass")
 	)
@@ -4765,6 +4799,7 @@ func _test_new_game_confirmation_guard() -> bool:
 		and main.new_game_confirmation_cancel_button.text == "취소"
 
 	main.new_game_confirmation_cancel_button.emit_signal("pressed")
+	await get_tree().create_timer(0.18).timeout
 	await get_tree().process_frame
 	var cancel_preserves_ok: bool = !main.new_game_confirmation_overlay.visible \
 		and main.state["board"] == before_board \
@@ -4772,6 +4807,7 @@ func _test_new_game_confirmation_guard() -> bool:
 
 	main.new_game_button.emit_signal("pressed")
 	main.new_game_confirmation_confirm_button.emit_signal("pressed")
+	await get_tree().create_timer(0.18).timeout
 	await get_tree().process_frame
 	var confirm_starts_ok: bool = !main.new_game_confirmation_overlay.visible \
 		and main.state["move_history"].is_empty() \
@@ -4788,6 +4824,8 @@ func _test_new_game_confirmation_guard() -> bool:
 		and main.state["move_history"].is_empty() \
 		and !bool(main.state.get("game_over", true))
 
+	# 앞의 재시작이 예약한 AI 차례 확인을 비운 뒤 시험용 보드를 교체한다.
+	await get_tree().process_frame
 	main.state = ReversiEngine.create_new_game(ReversiEngine.BLACK, "MEDIUM")
 	var color_move_result := ReversiEngine.play_move(main.state, 2, 3)
 	main._render()
@@ -4801,6 +4839,7 @@ func _test_new_game_confirmation_guard() -> bool:
 		and main.state["board"] == before_board \
 		and main.state["move_history"] == before_history
 	main.new_game_confirmation_cancel_button.emit_signal("pressed")
+	await get_tree().create_timer(0.18).timeout
 	main.black_button.emit_signal("pressed")
 	await get_tree().process_frame
 	var black_guard_ok: bool = main.new_game_confirmation_overlay.visible \
@@ -4808,6 +4847,7 @@ func _test_new_game_confirmation_guard() -> bool:
 		and main.state["board"] == before_board \
 		and main.state["move_history"] == before_history
 	main.new_game_confirmation_cancel_button.emit_signal("pressed")
+	await get_tree().create_timer(0.18).timeout
 
 	main._set_locale("en", false)
 	await get_tree().process_frame
@@ -4819,6 +4859,7 @@ func _test_new_game_confirmation_guard() -> bool:
 		and main.new_game_confirmation_confirm_button.text == "CONFIRM" \
 		and main.new_game_confirmation_cancel_button.text == "CANCEL"
 	main.new_game_confirmation_cancel_button.emit_signal("pressed")
+	await get_tree().create_timer(0.18).timeout
 
 	main.queue_free()
 	_rm_user(save_path)
@@ -4968,10 +5009,10 @@ func _test_visual_theme_switches_are_independent() -> bool:
 		and main.cell_surface_depth_views.size() == 8
 	var move_result := ReversiEngine.play_move(main.state, 2, 3)
 	main._render()
-	var last_move_style := main.cell_buttons[2][3].get_theme_stylebox("normal") as StyleBoxFlat
+	var last_move := main.cell_buttons[2][3].get_node("LastMove") as TextureRect
 	var last_move_ok: bool = bool(move_result.get("ok", false)) \
-		and last_move_style.border_color == main._theme_color("accent") \
-		and last_move_style.get_border_width(SIDE_TOP) == 3
+		and last_move.visible and last_move.texture == preload("res://assets/eclipse/last.svg") \
+		and !main.cell_buttons[3][3].get_node("LastMove").visible
 	main.queue_free()
 	return (
 		_assert(selected_theme_ok, "ui theme setting changes")

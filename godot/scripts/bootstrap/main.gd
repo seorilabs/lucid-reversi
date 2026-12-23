@@ -18,7 +18,12 @@ const EMBER_WHITE_TEXTURE = preload("res://assets/reversi/themes/ember_white.svg
 const SAKURA_BLACK_TEXTURE = preload("res://assets/reversi/themes/sakura_black.svg")
 const SAKURA_WHITE_TEXTURE = preload("res://assets/reversi/themes/sakura_white.svg")
 const MOONLIT_LACQUER_BACKDROP = preload("res://assets/art/ui/style/moonlit-lacquer-backdrop.png")
-const MOONLIT_LACQUER_PANEL = preload("res://assets/art/ui/style/moonlit-lacquer-panel.png")
+const Eclipse = preload("res://scripts/eclipse_ui.gd")
+const Layers = preload("res://addons/seorilabs_game/ui_kit/hud_layers.tscn")
+const Juice = preload("res://addons/seorilabs_game/ui_kit/juice.gd")
+const UiSfx = preload("res://addons/seorilabs_game/ui_kit/ui_sfx.gd")
+const ConfirmPopup = preload("res://addons/seorilabs_game/ui_kit/popup_base.tscn")
+const Burst = preload("res://addons/seorilabs_game/ui_kit/particles/burst.tscn")
 const UI_FONT = preload("res://assets/fonts/DoHyeon-Regular.ttf")
 const JAPANESE_FONT = preload("res://assets/fonts/MPLUSRounded1c-Regular.ttf")
 
@@ -29,21 +34,20 @@ const PRIVACY_POLICY_URL := ""
 const DESIGN_VIEWPORT_SIZE := Vector2(720, 1280)
 const CELL_SIZE := 84
 const CELL_GAP := 2
-const BOARD_PADDING := 4
+const BOARD_PADDING := 6
 const BOARD_COORDINATE_GUTTER := 20
 const BOARD_COORDINATE_GAP := 2
 const BOARD_GUIDE_POINT_SIZE := 7
 const BOARD_TARGET_CONTENT_SIZE := CELL_SIZE * ReversiEngine.DEFAULT_BOARD_SIZE + CELL_GAP * (ReversiEngine.DEFAULT_BOARD_SIZE - 1)
-const PLAY_BUTTON_HEIGHT := 58
-const ACTION_BUTTON_HEIGHT := 52
-const SETTINGS_CHOICE_HEIGHT := 52
+const ACTION_BUTTON_HEIGHT := 68
+const SETTINGS_CHOICE_HEIGHT := 68
 const FLIP_HALF_DURATION := 0.11
 const FLIP_WAVE_SECONDS_PER_CELL := 0.045
 const FLIP_TILT_RADIANS := 0.11
 const FLIP_EDGE_SCALE := Vector2(0.04, 1.12)
 const FLIP_HIGHLIGHT_COLOR := Color(1.0, 0.92, 0.68, 1.0)
 const FLIP_SWAP_ALPHA := 0.55
-const LEGAL_MOVE_GHOST_ALPHA := 0.42
+const LEGAL_MOVE_GHOST_ALPHA := 0.15
 const LEGAL_MOVE_GHOST_SCALE := 0.86
 const BGM_VOLUME_DB := -24.0
 const SFX_BUS := &"SFX"
@@ -493,7 +497,6 @@ const TEXT := {
 
 const BG_COLOR := Color(0.018, 0.020, 0.023, 1.0)
 const HUD_COLOR := Color(0.050, 0.047, 0.043, 0.97)
-const HUD_DARK := Color(0.025, 0.024, 0.023, 0.98)
 const TEXT_PRIMARY := Color(0.955, 0.925, 0.855, 1.0)
 const TEXT_MUTED := Color(0.69, 0.67, 0.62, 1.0)
 const ACCENT := Color(0.92, 0.82, 0.62, 1.0)
@@ -546,6 +549,17 @@ var cell_surface_depth_views: Array = []
 var board_guide_points: Array = []
 var board_column_labels: Array = []
 var board_row_labels: Array = []
+var layers: Node
+var ui_sfx: Node
+var turn_stone: TextureRect
+var player_chip: PanelContainer
+var ai_chip: PanelContainer
+var flight: TextureRect
+var score_punch: Tween
+var duel_background: TextureRect
+var result_burst: CPUParticles2D
+var result_motion: Tween
+var return_focus: Control
 var player_score_label: Label
 var ai_score_label: Label
 var player_info_label: Label
@@ -627,7 +641,7 @@ var replay_previous_button: Button
 var replay_play_button: Button
 var replay_next_button: Button
 var replay_close_button: Button
-var new_game_confirmation_overlay: ColorRect
+var new_game_confirmation_overlay: Control
 var new_game_confirmation_title_label: Label
 var new_game_confirmation_body_label: Label
 var new_game_confirmation_confirm_button: Button
@@ -720,6 +734,8 @@ func _load_or_start() -> void:
 
 
 func _build_ui() -> void:
+	_stop_score_motion()
+	return_focus = null
 	_hinted_move.clear()
 	for child in get_children():
 		if child.name == &"StudioLayer":
@@ -731,7 +747,13 @@ func _build_ui() -> void:
 			continue
 		child.queue_free()
 
-	theme = _make_ui_theme()
+	theme = Eclipse.make_theme(JAPANESE_FONT, _current_locale_id() == "ja")
+	Juice.reduced_motion = _reduce_motion_enabled()
+	layers = Layers.instantiate()
+	add_child(layers)
+	layers.apply_theme(theme)
+	ui_sfx = UiSfx.attach(layers)
+	ui_sfx.enabled = bool(_current_settings().get("sound", true)) and AudioServer.get_driver_name() != "Dummy"
 
 	var background := TextureRect.new()
 	background.name = "MoonlitLacquerBackdrop"
@@ -740,23 +762,22 @@ func _build_ui() -> void:
 	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
+	layers.layer("World").add_child(background)
 
-	var background_veil := ColorRect.new()
-	background_veil.name = "MoonlitLacquerBackdropVeil"
-	background_veil.color = Color(_theme_color("bg"), 0.34)
-	background_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	background_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(background_veil)
+	var sky := Eclipse.art(Eclipse.NightSky, Rect2())
+	sky.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layers.layer("World").add_child(sky)
 
 	var screen := MarginContainer.new()
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	screen_margin = screen
 	_apply_safe_area_margins()
-	add_child(screen)
+	layers.layer("Hud").add_child(screen)
 
 	var root := VBoxContainer.new()
 	root.name = "GameRoot"
+	root.custom_minimum_size.x = 696
+	root.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	root.alignment = BoxContainer.ALIGNMENT_BEGIN
 	root.add_theme_constant_override("separation", 7)
 	screen.add_child(root)
@@ -772,7 +793,34 @@ func _build_ui() -> void:
 	_build_how_to_play_overlay()
 	_build_move_list_overlay()
 	_build_new_game_confirmation_overlay()
+	for modal in _modals():
+		modal.visibility_changed.connect(_modal_visibility_changed)
 	_update_adaptive_vertical_spacing()
+
+
+func _modals() -> Array[Control]:
+	return [how_to_play_overlay, new_game_confirmation_overlay, move_list_overlay, puzzle_overlay, settings_overlay, result_overlay]
+
+
+func _modal_visibility_changed() -> void:
+	if !is_inside_tree() or layers.is_queued_for_deletion():
+		return
+	var top: Control
+	for modal in _modals():
+		if modal.visible and top == null:
+			top = modal
+		modal.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if modal == top else Control.FOCUS_BEHAVIOR_DISABLED
+	if top != null:
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused != null and screen_margin.is_ancestor_of(focused):
+			return_focus = focused
+		screen_margin.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+		_stop_score_motion()
+	else:
+		screen_margin.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+		if is_instance_valid(return_focus) and return_focus.is_visible_in_tree():
+			return_focus.grab_focus()
+		return_focus = null
 
 
 static func expanded_canvas_size(window_size: Vector2i) -> Vector2:
@@ -803,127 +851,65 @@ func _update_adaptive_vertical_spacing(window_size: Vector2i = Vector2i.ZERO) ->
 		return
 	var measured_size := window_size
 	if measured_size == Vector2i.ZERO:
-		measured_size = DisplayServer.window_get_size()
+		measured_size = Vector2i(get_viewport().get_visible_rect().size)
 	adaptive_play_focus_slot.add_theme_constant_override(
 		"margin_top",
-		adaptive_vertical_surplus(measured_size),
+		maxi(0, adaptive_vertical_surplus(measured_size) - _vertical_insets()),
 	)
 
 
+func _vertical_insets() -> int:
+	var inset := _safe_area_margins()
+	return int(inset.top + inset.bottom)
+
+
 func _build_top_bar(root: VBoxContainer) -> void:
-	var bar := HBoxContainer.new()
-	bar.custom_minimum_size = Vector2(0, 42)
-	bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	bar.add_theme_constant_override("separation", 8)
-	root.add_child(bar)
-
-	var title := Label.new()
-	title.text = _t("app_title")
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", _font_size(26))
-	title.add_theme_color_override("font_color", _theme_color("text_primary"))
-	_apply_text_visibility(title, 2, _theme_color("text_primary"))
-	bar.add_child(title)
-
-	settings_button = _make_action_button(_t("settings"), func() -> void: _show_settings_menu(), false)
-	settings_button.custom_minimum_size = Vector2(104, ACTION_BUTTON_HEIGHT)
-	bar.add_child(settings_button)
+	settings_button = _make_action_button(_t("settings"), _show_settings_menu)
+	var header := Eclipse.header(_t("app_title"), settings_button, _font_size(45))
+	root.add_child(header)
+	var heading: Label = header.get_node("Heading")
+	Eclipse.fit(heading, 436, _font_size(45))
+	heading.size = Vector2(488, 85)
 
 
 func _build_score_strip(root: VBoxContainer) -> void:
 	var strip := PanelContainer.new()
 	strip.name = "ScoreStrip"
-	strip.custom_minimum_size = Vector2(0, 84)
-	strip.add_theme_stylebox_override("panel", _make_lacquer_panel_style())
+	strip.custom_minimum_size = Vector2(696, 125)
+	strip.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	root.add_child(strip)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 8)
-	margin.add_theme_constant_override("margin_top", 6)
-	margin.add_theme_constant_override("margin_right", 8)
-	margin.add_theme_constant_override("margin_bottom", 6)
-	strip.add_child(margin)
-
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 8)
-	margin.add_child(row)
-
-	var player_panel := _make_compact_score_panel(_t("you"), player_stone)
-	player_score_label = player_panel["score"]
-	player_info_label = player_panel["info"]
-	player_stone_view = player_panel["stone"]
-	row.add_child(player_panel["panel"])
-
-	var ai_panel := _make_compact_score_panel(_t("ai"), ReversiEngine.opponent(player_stone))
-	ai_score_label = ai_panel["score"]
-	ai_info_label = ai_panel["info"]
-	ai_stone_view = ai_panel["stone"]
-	row.add_child(ai_panel["panel"])
-
-
-func _make_compact_score_panel(name_text: String, stone: int) -> Dictionary:
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(250, 58)
-	panel.add_theme_stylebox_override("panel", _make_style(Color(0, 0, 0, 0)))
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 8)
-	margin.add_theme_constant_override("margin_top", 5)
-	margin.add_theme_constant_override("margin_right", 8)
-	margin.add_theme_constant_override("margin_bottom", 5)
-	panel.add_child(margin)
-
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 8)
-	margin.add_child(row)
-
-	var stone_view := TextureRect.new()
-	stone_view.custom_minimum_size = Vector2(42, 42)
-	stone_view.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
-	stone_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	stone_view.texture = _texture_for_stone(stone)
-	row.add_child(stone_view)
-
-	var text_box := VBoxContainer.new()
-	text_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_box.add_theme_constant_override("separation", 0)
-	row.add_child(text_box)
-
-	var info := Label.new()
-	info.text = "%s / %s" % [name_text, _piece_label(stone)]
-	info.add_theme_font_size_override("font_size", _font_size(13))
-	info.add_theme_color_override("font_color", _theme_color("text_muted"))
-	_apply_text_visibility(info, 1, _theme_color("text_muted"))
-	text_box.add_child(info)
-
-	var score := Label.new()
-	score.text = "2"
-	score.add_theme_font_size_override("font_size", _font_size(30))
-	score.add_theme_color_override("font_color", _theme_color("text_primary"))
-	_apply_text_visibility(score, 2, _theme_color("text_primary"))
-	text_box.add_child(score)
-
-	return {
-		"panel": panel,
-		"score": score,
-		"info": info,
-		"stone": stone_view,
-	}
+	var tray := Control.new()
+	strip.add_child(tray)
+	duel_background = Eclipse.art(Eclipse.Duel, Rect2(-12, -3, 720, 132))
+	tray.add_child(duel_background)
+	tray.add_child(Eclipse.art(Eclipse.Moon, Rect2(282, -3, 132, 132)))
+	var duel := Eclipse.caption("VS", Rect2(289, 0, 118, 123), 36)
+	duel.add_theme_font_override("font", Eclipse.DISPLAY)
+	_apply_text_visibility(duel, 4, Eclipse.Ivory)
+	tray.add_child(duel)
+	var left := Eclipse.scores(tray, true, _font_size(62))
+	var right := Eclipse.scores(tray, false, _font_size(62))
+	player_chip = left.chip
+	player_score_label = left.score
+	player_info_label = left.info
+	player_stone_view = left.stone
+	ai_chip = right.chip
+	ai_score_label = right.score
+	ai_info_label = right.info
+	ai_stone_view = right.stone
 
 
 func _build_board(root: VBoxContainer) -> void:
 	var board_size := _current_board_size()
 	var cell_size := cell_size_for_board(board_size)
-	var piece_margin := maxi(5, int(round(float(cell_size) / 12.0)))
-	var hint_margin := maxi(16, int(round(float(cell_size) / 3.0)))
+	var piece_margin := maxi(3, int(round(float(cell_size) / 20.0)))
+	var hint_margin := maxi(9, int(round(float(cell_size) * 0.13)))
 	var board_frame := PanelContainer.new()
 	board_frame.name = "BoardFrame"
 	var board_frame_size := board_frame_size_for_board(board_size)
 	board_frame.custom_minimum_size = Vector2(board_frame_size, board_frame_size)
 	board_frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	board_frame.add_theme_stylebox_override("panel", _make_board_frame_style())
+	board_frame.add_theme_stylebox_override("panel", Eclipse.frame())
 	root.add_child(board_frame)
 
 	var board_margin := MarginContainer.new()
@@ -1020,6 +1006,7 @@ func _build_board(root: VBoxContainer) -> void:
 			var cell_x := x
 			var cell_y := y
 			var button := Button.new()
+			button.set_meta("ui_sfx_silent", true)
 			button.custom_minimum_size = Vector2(cell_size, cell_size)
 			button.focus_mode = Control.FOCUS_NONE
 			button.clip_contents = true
@@ -1036,6 +1023,10 @@ func _build_board(root: VBoxContainer) -> void:
 			surface_depth.offset_bottom = -2
 			surface_depth.add_theme_stylebox_override("panel", _make_board_cell_depth_style())
 			button.add_child(surface_depth)
+			var last := Eclipse.art(preload("res://assets/eclipse/last.svg"), Rect2())
+			last.name = "LastMove"
+			last.set_anchors_preset(Control.PRESET_FULL_RECT)
+			button.add_child(last)
 
 			var ghost := TextureRect.new()
 			ghost.name = "LegalMoveGhost%d_%d" % [x, y]
@@ -1071,6 +1062,9 @@ func _build_board(root: VBoxContainer) -> void:
 			hint.offset_bottom = -hint_margin
 			hint.add_theme_stylebox_override("panel", _make_style(_theme_color("hint"), 1, _theme_color("hint_border"), 14))
 			button.add_child(hint)
+			var legal := Eclipse.art(preload("res://assets/eclipse/legal.svg"), Rect2())
+			legal.name = "Legal"
+			hint.add_child(legal)
 
 			var flip_count_label := Label.new()
 			flip_count_label.name = "FlipCount%d_%d" % [x, y]
@@ -1179,7 +1173,7 @@ func _make_board_coordinate_label(text: String, minimum_size: Vector2) -> Label:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_override("font", UI_FONT)
-	label.add_theme_font_size_override("font_size", _font_size(14))
+	label.add_theme_font_size_override("font_size", mini(19, _font_size(17)))
 	label.add_theme_color_override("font_color", _theme_color("text_muted"))
 	_apply_text_visibility(label, 1, _theme_color("text_muted"))
 	return label
@@ -1203,10 +1197,6 @@ func _build_replay_controls(root: VBoxContainer) -> void:
 	replay_controls.visible = replay_active
 	replay_controls.custom_minimum_size = Vector2(0, 64)
 	replay_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	replay_controls.add_theme_stylebox_override(
-		"panel",
-		_make_style(_theme_color("hud_dark"), 1, _theme_color("accent"), 8),
-	)
 	root.add_child(replay_controls)
 
 	var margin := MarginContainer.new()
@@ -1270,137 +1260,118 @@ func _build_play_focus_strip(root: VBoxContainer) -> void:
 
 	gameplay_strip = PanelContainer.new()
 	gameplay_strip.name = "GameplayStatusStrip"
-	gameplay_strip.custom_minimum_size = Vector2(0, 52)
+	gameplay_strip.custom_minimum_size = Vector2(0, 96)
 	gameplay_strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gameplay_strip.add_theme_stylebox_override("panel", _make_lacquer_panel_style(10.0, 7.0))
+	gameplay_strip.theme_type_variation = "ChipPanel"
 	adaptive_play_focus_slot.add_child(gameplay_strip)
 
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 12)
-	margin.add_theme_constant_override("margin_top", 7)
-	margin.add_theme_constant_override("margin_right", 12)
-	margin.add_theme_constant_override("margin_bottom", 7)
-	gameplay_strip.add_child(margin)
-
 	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 8)
-	margin.add_child(row)
-
+	gameplay_strip.add_child(row)
+	var turn := PanelContainer.new()
+	turn.custom_minimum_size.x = 205
+	turn.theme_type_variation = "ChipPanel"
+	row.add_child(turn)
+	var identity := HBoxContainer.new()
+	identity.alignment = BoxContainer.ALIGNMENT_CENTER
+	turn.add_child(identity)
+	turn_stone = Eclipse.art(null, Rect2())
+	turn_stone.custom_minimum_size = Vector2(46, 46)
+	turn_stone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	identity.add_child(turn_stone)
 	status_label = Label.new()
 	status_label.name = "TurnStatusLabel"
-	status_label.custom_minimum_size = Vector2(108, 0)
-	status_label.add_theme_font_size_override("font_size", _font_size(17))
-	status_label.add_theme_color_override("font_color", _theme_color("text_primary"))
-	_apply_text_visibility(status_label, 1, _theme_color("text_primary"))
-	row.add_child(status_label)
+	status_label.theme_type_variation = "TitleLabel"
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.add_theme_font_size_override("font_size", _font_size(26))
+	_apply_text_visibility(status_label, 1, Eclipse.Ivory)
+	identity.add_child(status_label)
 
 	move_count_label = Button.new()
 	move_count_label.name = "MoveListEntryButton"
-	move_count_label.custom_minimum_size = Vector2(168, 36)
-	move_count_label.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	move_count_label.focus_mode = Control.FOCUS_NONE
+	move_count_label.custom_minimum_size = Vector2(204, 72)
 	move_count_label.flat = true
-	move_count_label.add_theme_font_size_override("font_size", _font_size(15))
-	move_count_label.add_theme_color_override("font_color", _theme_color("text_muted"))
-	move_count_label.add_theme_color_override("font_hover_color", _theme_color("text_primary"))
-	_apply_text_visibility(move_count_label, 1, _theme_color("text_muted"))
+	move_count_label.icon = preload("res://assets/eclipse/log.svg")
+	move_count_label.add_theme_constant_override("icon_max_width", 31)
+	move_count_label.add_theme_font_size_override("font_size", _font_size(21))
 	move_count_label.pressed.connect(_show_move_list)
 	row.add_child(move_count_label)
 
+	var balance := VBoxContainer.new()
+	balance.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	balance.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(balance)
 	footer_primary_label = Label.new()
-	footer_primary_label.custom_minimum_size = Vector2(98, 0)
-	footer_primary_label.add_theme_font_size_override("font_size", _font_size(18))
-	footer_primary_label.add_theme_color_override("font_color", _theme_color("text_primary"))
-	_apply_text_visibility(footer_primary_label, 2, _theme_color("text_primary"))
-	row.add_child(footer_primary_label)
-
-	var meter_panel := PanelContainer.new()
-	meter_panel.custom_minimum_size = Vector2(0, 28)
-	meter_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	meter_panel.add_theme_stylebox_override("panel", _make_style(_theme_color("meter_bg"), 1, Color(1, 1, 1, 0.08), 6))
-	row.add_child(meter_panel)
-
-	var meter_margin := MarginContainer.new()
-	meter_margin.add_theme_constant_override("margin_left", 6)
-	meter_margin.add_theme_constant_override("margin_top", 6)
-	meter_margin.add_theme_constant_override("margin_right", 6)
-	meter_margin.add_theme_constant_override("margin_bottom", 6)
-	meter_panel.add_child(meter_margin)
-
+	footer_primary_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	footer_primary_label.add_theme_font_size_override("font_size", _font_size(22))
+	_apply_text_visibility(footer_primary_label, 1, Eclipse.Ivory)
+	balance.add_child(footer_primary_label)
 	var meter := HBoxContainer.new()
-	meter.add_theme_constant_override("separation", 3)
-	meter_margin.add_child(meter)
+	meter.custom_minimum_size = Vector2(184, 13)
+	meter.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	meter.add_theme_constant_override("separation", 2)
+	balance.add_child(meter)
 
 	black_meter = ColorRect.new()
 	black_meter.custom_minimum_size = Vector2(12, 0)
 	black_meter.color = _stone_theme_color("black_meter")
 	black_meter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	meter.add_child(black_meter)
+	var meter_values := HBoxContainer.new()
+	meter_values.alignment = BoxContainer.ALIGNMENT_CENTER
+	balance.add_child(meter_values)
 	black_meter_label = _make_meter_label(Color.WHITE)
-	black_meter.add_child(black_meter_label)
+	meter_values.add_child(black_meter_label)
 
 	white_meter = ColorRect.new()
 	white_meter.custom_minimum_size = Vector2(12, 0)
 	white_meter.color = _stone_theme_color("white_meter")
 	white_meter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	meter.add_child(white_meter)
-	white_meter_label = _make_meter_label(Color(0.03, 0.035, 0.045, 1.0))
-	white_meter.add_child(white_meter_label)
+	white_meter_label = _make_meter_label(Eclipse.Ivory)
+	meter_values.add_child(white_meter_label)
 	var controls_strip := PanelContainer.new()
 	controls_strip.name = "PlayControlsStrip"
-	controls_strip.custom_minimum_size = Vector2(0, 74)
-	controls_strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_strip.add_theme_stylebox_override("panel", _make_lacquer_panel_style(10.0, 7.0))
+	controls_strip.custom_minimum_size = Vector2(0, 168)
+	controls_strip.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	root.add_child(controls_strip)
-
-	var controls_margin := MarginContainer.new()
-	controls_margin.add_theme_constant_override("margin_left", 10)
-	controls_margin.add_theme_constant_override("margin_top", 6)
-	controls_margin.add_theme_constant_override("margin_right", 10)
-	controls_margin.add_theme_constant_override("margin_bottom", 6)
-	controls_strip.add_child(controls_margin)
-
 	var controls_row := HBoxContainer.new()
 	controls_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	controls_row.add_theme_constant_override("separation", 8)
-	controls_margin.add_child(controls_row)
+	controls_row.add_theme_constant_override("separation", 9)
+	controls_strip.add_child(controls_row)
 
 	black_button = _make_segment_button(_t("black"), func() -> void: _request_new_game(ReversiEngine.BLACK))
-	_size_play_button(black_button, 112, 112.0)
+	Eclipse.tool(black_button, _texture_for_stone(ReversiEngine.BLACK), _font_size(23))
 	controls_row.add_child(black_button)
 
 	white_button = _make_segment_button(_t("white"), func() -> void: _request_new_game(ReversiEngine.WHITE))
-	_size_play_button(white_button, 112, 112.0)
+	Eclipse.tool(white_button, _texture_for_stone(ReversiEngine.WHITE), _font_size(23))
 	controls_row.add_child(white_button)
 
 	undo_button = _make_action_button(_t("undo"), func() -> void: _on_undo_pressed())
-	_size_play_button(undo_button, 96, 128.0)
+	Eclipse.tool(undo_button, preload("res://assets/eclipse/undo.svg"), _font_size(23))
 	controls_row.add_child(undo_button)
 
 	hint_button = _make_action_button(_t("hint"), func() -> void: _on_hint_pressed())
 	hint_button.name = "HintButton"
-	_size_play_button(hint_button, 96, 112.0)
+	Eclipse.tool(hint_button, preload("res://assets/eclipse/hint.svg"), _font_size(23))
 	controls_row.add_child(hint_button)
 
 	new_game_button = _make_action_button(_t("new_game"), func() -> void: _request_new_game(player_stone), true)
-	_size_play_button(new_game_button, 172, 172.0)
+	new_game_button.custom_minimum_size = Vector2(202, 104)
+	new_game_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	new_game_button.icon = preload("res://assets/eclipse/again.svg")
+	new_game_button.add_theme_constant_override("icon_max_width", 38)
+	new_game_button.add_theme_font_size_override("font_size", _font_size(28))
+	new_game_button.expand_icon = true
+	new_game_button.add_theme_constant_override("h_separation", 6)
 	controls_row.add_child(new_game_button)
-
-
-## 플레이 컨트롤 버튼의 크기 정책.
-##
-## 고정 최소 폭을 쓰면 버튼 합이 기준 뷰포트(720)를 넘어 레이아웃 전체가 오른쪽으로
-## 밀리고 우측이 화면 밖으로 나간다. 최소 폭은 글자가 들어갈 만큼만 두고, 남는 폭은
-## stretch_ratio 로 기존 비율대로 나눠 갖게 한다.
-func _size_play_button(button: Button, min_width: int, ratio: float) -> void:
-	button.custom_minimum_size = Vector2(min_width, PLAY_BUTTON_HEIGHT)
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.size_flags_stretch_ratio = ratio
+	Eclipse.fit_button(new_game_button, 133, _font_size(28), new_game_button.get_theme_font("font"))
 
 
 func _make_meter_label(font_color: Color) -> Label:
 	var label := Label.new()
+	label.custom_minimum_size.x = 92
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1417,16 +1388,16 @@ func _build_result_overlay() -> void:
 	result_overlay.color = Color(0.005, 0.008, 0.014, 0.78)
 	result_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	result_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(result_overlay)
+	layers.layer("Popup").add_child(result_overlay)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	result_overlay.add_child(center)
 
 	result_panel = PanelContainer.new()
-	result_panel.custom_minimum_size = Vector2(420, 300)
-	result_panel.pivot_offset = result_panel.custom_minimum_size * 0.5
-	result_panel.add_theme_stylebox_override("panel", _make_style(_theme_color("hud_dark"), 2, Color(1, 1, 1, 0.14), 10))
+	result_panel.custom_minimum_size = Vector2(592, 880)
+	result_panel.theme_type_variation = "PopupFrame"
+	result_overlay.visibility_changed.connect(_stop_hidden_result)
 	center.add_child(result_panel)
 
 	var margin := MarginContainer.new()
@@ -1442,30 +1413,42 @@ func _build_result_overlay() -> void:
 	margin.add_child(box)
 
 	result_title_label = Label.new()
+	result_title_label.theme_type_variation = "TitleLabel"
 	result_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	result_title_label.add_theme_font_size_override("font_size", _font_size(36))
+	result_title_label.add_theme_font_size_override("font_size", _font_size(52))
 	result_title_label.add_theme_color_override("font_color", _theme_color("text_primary"))
 	_apply_text_visibility(result_title_label, 3, _theme_color("text_primary"))
 	box.add_child(result_title_label)
 
-	result_winner_stone_view = TextureRect.new()
-	result_winner_stone_view.custom_minimum_size = Vector2(72, 72)
-	result_winner_stone_view.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	result_winner_stone_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	result_winner_stone_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var emblem := CenterContainer.new()
+	box.add_child(emblem)
+	box.move_child(emblem, 0)
+	var medal := Eclipse.art(preload("res://assets/eclipse/medal.svg"), Rect2())
+	medal.name = "Medal"
+	medal.custom_minimum_size = Vector2(360, 196)
+	emblem.add_child(medal)
+	result_winner_stone_view = Eclipse.art(null, Rect2())
+	result_winner_stone_view.custom_minimum_size = Vector2(112, 112)
 	result_winner_stone_view.pivot_offset = result_winner_stone_view.custom_minimum_size * 0.5
-	box.add_child(result_winner_stone_view)
+	emblem.add_child(result_winner_stone_view)
+	result_burst = Burst.instantiate()
+	result_burst.texture = preload("res://assets/eclipse/flight.svg")
+	result_burst.scale_amount_min = 0.12
+	result_burst.scale_amount_max = 0.33
+	result_burst.position = Vector2(180, 98)
+	medal.add_child(result_burst)
 
 	result_score_label = Label.new()
+	result_score_label.theme_type_variation = "TitleLabel"
 	result_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	result_score_label.add_theme_font_size_override("font_size", _font_size(42))
+	result_score_label.add_theme_font_size_override("font_size", _font_size(60))
 	result_score_label.add_theme_color_override("font_color", _theme_color("accent"))
 	_apply_text_visibility(result_score_label, 3, _theme_color("accent"))
 	box.add_child(result_score_label)
 
 	result_detail_label = Label.new()
 	result_detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	result_detail_label.add_theme_font_size_override("font_size", _font_size(16))
+	result_detail_label.add_theme_font_size_override("font_size", _font_size(23))
 	result_detail_label.add_theme_color_override("font_color", _theme_color("text_muted"))
 	_apply_text_visibility(result_detail_label, 1, _theme_color("text_muted"))
 	box.add_child(result_detail_label)
@@ -1473,12 +1456,6 @@ func _build_result_overlay() -> void:
 	result_highlights_panel = PanelContainer.new()
 	result_highlights_panel.name = "ResultHighlightsCard"
 	result_highlights_panel.visible = false
-	result_highlights_panel.custom_minimum_size = Vector2(340, 0)
-	result_highlights_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	result_highlights_panel.add_theme_stylebox_override(
-		"panel",
-		_make_style(_theme_color("hud"), 1, Color(1, 1, 1, 0.13), 8),
-	)
 	box.add_child(result_highlights_panel)
 
 	var highlights_margin := MarginContainer.new()
@@ -1493,62 +1470,56 @@ func _build_result_overlay() -> void:
 	highlights_margin.add_child(highlights_box)
 
 	result_highlights_title_label = Label.new()
+	result_highlights_title_label.theme_type_variation = "TitleLabel"
 	result_highlights_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	result_highlights_title_label.add_theme_font_size_override("font_size", _font_size(18))
+	result_highlights_title_label.add_theme_font_size_override("font_size", _font_size(26))
 	result_highlights_title_label.add_theme_color_override("font_color", _theme_color("accent"))
 	_apply_text_visibility(result_highlights_title_label, 1, _theme_color("accent"))
 	highlights_box.add_child(result_highlights_title_label)
 
 	result_highlights_label = Label.new()
 	result_highlights_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	result_highlights_label.add_theme_font_size_override("font_size", _font_size(15))
+	result_highlights_label.add_theme_font_size_override("font_size", _font_size(22))
 	result_highlights_label.add_theme_color_override("font_color", _theme_color("text_primary"))
 	result_highlights_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_apply_text_visibility(result_highlights_label, 1, _theme_color("text_primary"))
 	highlights_box.add_child(result_highlights_label)
 
 	result_stats_label = Label.new()
+	result_stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	result_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	result_stats_label.add_theme_font_size_override("font_size", _font_size(18))
+	result_stats_label.add_theme_font_size_override("font_size", _font_size(21))
 	result_stats_label.add_theme_color_override("font_color", _theme_color("text_primary"))
 	_apply_text_visibility(result_stats_label, 1, _theme_color("text_primary"))
 	box.add_child(result_stats_label)
 
-	result_replay_button = _make_action_button(
-		_t("replay"),
-		func() -> void: _enter_replay(),
-		true,
-	)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 10)
+	box.add_child(actions)
+	result_replay_button = _make_action_button(_t("replay"), _enter_replay, true)
 	result_replay_button.name = "ResultReplayButton"
-	result_replay_button.custom_minimum_size = Vector2(300, ACTION_BUTTON_HEIGHT)
-	result_replay_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(result_replay_button)
-
-	result_move_list_button = _make_action_button(
-		_t("move_list_title"),
-		func() -> void: _show_move_list(),
-	)
-	result_move_list_button.name = "ResultMoveListButton"
-	result_move_list_button.custom_minimum_size = Vector2(300, ACTION_BUTTON_HEIGHT)
-	result_move_list_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(result_move_list_button)
-
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 8)
-	box.add_child(buttons)
-
-	result_restart_button = _make_action_button(
-		_t("restart"),
-		func() -> void: _start_new_game(player_stone),
-		true,
-	)
+	result_replay_button.icon = preload("res://assets/eclipse/play.svg")
+	result_replay_button.add_theme_constant_override("icon_max_width", 34)
+	result_replay_button.add_theme_font_size_override("font_size", _font_size(29))
+	result_restart_button = _make_action_button(_t("restart"), func() -> void: _start_new_game(player_stone))
 	result_restart_button.name = "ResultRestartButton"
-	buttons.add_child(result_restart_button)
+	for button in [result_replay_button, result_restart_button]:
+		button.custom_minimum_size = Vector2(236, 96)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		actions.add_child(button)
+
+	var tools := HBoxContainer.new()
+	tools.add_theme_constant_override("separation", 8)
+	box.add_child(tools)
+	result_move_list_button = _make_action_button(_t("move_list_title"), _show_move_list)
+	result_move_list_button.name = "ResultMoveListButton"
 	result_share_button = _make_action_button(_t("share_result"), func() -> void: _share_result())
 	result_share_button.name = "ResultShareButton"
-	buttons.add_child(result_share_button)
-	buttons.add_child(_make_action_button(_t("board"), func() -> void: result_overlay.visible = false, false))
+	var board := _make_action_button(_t("board"), func() -> void: result_overlay.visible = false)
+	for button in [result_move_list_button, result_share_button, board]:
+		button.custom_minimum_size.y = 82
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tools.add_child(button)
 
 
 func _build_settings_overlay() -> void:
@@ -1558,26 +1529,40 @@ func _build_settings_overlay() -> void:
 	settings_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	settings_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	settings_overlay.gui_input.connect(_on_settings_overlay_gui_input)
-	add_child(settings_overlay)
+	layers.layer("Popup").add_child(settings_overlay)
 
-	var anchor := MarginContainer.new()
-	anchor.set_anchors_preset(Control.PRESET_FULL_RECT)
-	anchor.add_theme_constant_override("margin_left", 12)
-	anchor.add_theme_constant_override("margin_top", 58)
-	anchor.add_theme_constant_override("margin_right", 12)
-	anchor.add_theme_constant_override("margin_bottom", 12)
-	settings_overlay.add_child(anchor)
-
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_END
-	anchor.add_child(row)
-
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	settings_overlay.add_child(center)
 	settings_panel = PanelContainer.new()
-	settings_panel.custom_minimum_size = Vector2(420, 1160)
-	settings_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	settings_panel.custom_minimum_size = Vector2(596, 1070)
 	settings_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	settings_panel.add_theme_stylebox_override("panel", _make_style(_theme_color("hud_dark"), 2, Color(1, 1, 1, 0.14), 10))
-	row.add_child(settings_panel)
+	settings_panel.theme_type_variation = "PopupFrame"
+	center.add_child(settings_panel)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 14)
+	settings_panel.add_child(stack)
+
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 12)
+	stack.add_child(header)
+	var gear := Eclipse.art(Eclipse.Gear, Rect2())
+	gear.custom_minimum_size.x = 40
+	gear.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	header.add_child(gear)
+	var title := Label.new()
+	title.text = _t("settings")
+	title.theme_type_variation = "TitleLabel"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", _font_size(35))
+	_apply_text_visibility(title, 2, Eclipse.Ivory)
+	header.add_child(title)
+	var close := _make_action_button(_t("close"), _hide_settings_menu)
+	close.icon = preload("res://assets/eclipse/close.svg")
+	close.add_theme_constant_override("icon_max_width", 25)
+	close.custom_minimum_size.y = 72
+	header.add_child(close)
 
 	var scroll := ScrollContainer.new()
 	scroll.name = "SettingsScroll"
@@ -1585,7 +1570,8 @@ func _build_settings_overlay() -> void:
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	settings_panel.add_child(scroll)
+	scroll.follow_focus = true
+	stack.add_child(scroll)
 
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1598,20 +1584,6 @@ func _build_settings_overlay() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 9)
 	margin.add_child(box)
-
-	var header := HBoxContainer.new()
-	header.alignment = BoxContainer.ALIGNMENT_CENTER
-	header.add_theme_constant_override("separation", 8)
-	box.add_child(header)
-
-	var title := Label.new()
-	title.text = _t("settings")
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", _font_size(22))
-	title.add_theme_color_override("font_color", _theme_color("text_primary"))
-	_apply_text_visibility(title, 2, _theme_color("text_primary"))
-	header.add_child(title)
-	header.add_child(_make_action_button(_t("close"), func() -> void: _hide_settings_menu(), false))
 
 	box.add_child(_make_choice_section(
 		_t("opponent_mode_setting"),
@@ -1757,7 +1729,7 @@ func _build_puzzle_overlay() -> void:
 	puzzle_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	puzzle_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	puzzle_overlay.gui_input.connect(_on_puzzle_overlay_gui_input)
-	add_child(puzzle_overlay)
+	layers.layer("Popup").add_child(puzzle_overlay)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1765,12 +1737,9 @@ func _build_puzzle_overlay() -> void:
 
 	puzzle_panel = PanelContainer.new()
 	puzzle_panel.name = "PuzzlePanel"
-	puzzle_panel.custom_minimum_size = Vector2(560, 850)
+	puzzle_panel.custom_minimum_size = Vector2(602, 994)
 	puzzle_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	puzzle_panel.add_theme_stylebox_override(
-		"panel",
-		_make_style(_theme_color("hud_dark"), 2, Color(1, 1, 1, 0.14), 12),
-	)
+	puzzle_panel.theme_type_variation = "PopupFrame"
 	center.add_child(puzzle_panel)
 
 	var margin := MarginContainer.new()
@@ -1870,7 +1839,7 @@ func _make_puzzle_card(definition: Dictionary) -> PanelContainer:
 	description.name = "PuzzleCardDescription"
 	description.text = _t(str(definition.get("description", "")))
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	description.add_theme_font_size_override("font_size", _font_size(16))
+	description.add_theme_font_size_override("font_size", _font_size(20))
 	description.add_theme_color_override("font_color", _theme_color("text_primary"))
 	_apply_text_visibility(description, 1, _theme_color("text_primary"))
 	content.add_child(description)
@@ -1879,7 +1848,7 @@ func _make_puzzle_card(definition: Dictionary) -> PanelContainer:
 	goal.name = "PuzzleCardGoal"
 	goal.text = _t(str(definition.get("goal_key", "")))
 	goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	goal.add_theme_font_size_override("font_size", _font_size(15))
+	goal.add_theme_font_size_override("font_size", _font_size(20))
 	goal.add_theme_color_override("font_color", _theme_color("text_muted"))
 	_apply_text_visibility(goal, 1, _theme_color("text_muted"))
 	content.add_child(goal)
@@ -1895,7 +1864,7 @@ func _make_puzzle_card(definition: Dictionary) -> PanelContainer:
 		_difficulty_label(str(definition.get("difficulty", "MEDIUM"))),
 	]
 	difficulty_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	difficulty_label.add_theme_font_size_override("font_size", _font_size(15))
+	difficulty_label.add_theme_font_size_override("font_size", _font_size(18))
 	difficulty_label.add_theme_color_override("font_color", _theme_color("text_muted"))
 	_apply_text_visibility(difficulty_label, 1, _theme_color("text_muted"))
 	footer.add_child(difficulty_label)
@@ -1929,7 +1898,7 @@ func _build_how_to_play_overlay() -> void:
 	how_to_play_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	how_to_play_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	how_to_play_overlay.gui_input.connect(_on_how_to_play_overlay_gui_input)
-	add_child(how_to_play_overlay)
+	layers.layer("Ftue").add_child(how_to_play_overlay)
 
 	var sheet_stack := VBoxContainer.new()
 	sheet_stack.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1947,14 +1916,11 @@ func _build_how_to_play_overlay() -> void:
 	how_to_play_panel = PanelContainer.new()
 	how_to_play_panel.name = "HowToPlayPanel"
 	# 높이를 줄여 보드 아래쪽 칸을 덜 가린다. 본문은 어차피 스크롤된다.
-	how_to_play_panel.custom_minimum_size = Vector2(560, 366)
+	how_to_play_panel.custom_minimum_size = Vector2(620, 404)
 	how_to_play_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	how_to_play_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	how_to_play_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	how_to_play_panel.add_theme_stylebox_override(
-		"panel",
-		_make_style(_theme_color("hud_dark"), 2, Color(1, 1, 1, 0.14), 12),
-	)
+	how_to_play_panel.theme_type_variation = "PopupFrame"
 	sheet_stack.add_child(how_to_play_panel)
 
 	var margin := MarginContainer.new()
@@ -2075,6 +2041,7 @@ func _make_how_to_play_step(rule_key: String) -> PanelContainer:
 
 	var title := Label.new()
 	title.text = _t("how_to_play_%s_title" % rule_key)
+	title.theme_type_variation = "TitleLabel"
 	title.add_theme_font_size_override("font_size", _font_size(22))
 	title.add_theme_color_override("font_color", _theme_color("accent"))
 	_apply_text_visibility(title, 1, _theme_color("accent"))
@@ -2083,7 +2050,7 @@ func _make_how_to_play_step(rule_key: String) -> PanelContainer:
 	var body := Label.new()
 	body.text = _t("how_to_play_%s_body" % rule_key)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_theme_font_size_override("font_size", _font_size(18))
+	body.add_theme_font_size_override("font_size", _font_size(22))
 	body.add_theme_color_override("font_color", _theme_color("text_primary"))
 	_apply_text_visibility(body, 1, _theme_color("text_primary"))
 	text_box.add_child(body)
@@ -2097,7 +2064,7 @@ func _build_move_list_overlay() -> void:
 	move_list_overlay.color = Color(0.005, 0.008, 0.014, 0.72)
 	move_list_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	move_list_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(move_list_overlay)
+	layers.layer("Popup").add_child(move_list_overlay)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -2107,10 +2074,7 @@ func _build_move_list_overlay() -> void:
 	move_list_panel.name = "MoveListPanel"
 	move_list_panel.custom_minimum_size = Vector2(520, 720)
 	move_list_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	move_list_panel.add_theme_stylebox_override(
-		"panel",
-		_make_style(_theme_color("hud_dark"), 2, Color(1, 1, 1, 0.14), 12),
-	)
+	move_list_panel.theme_type_variation = "PopupFrame"
 	center.add_child(move_list_panel)
 
 	var margin := MarginContainer.new()
@@ -2261,67 +2225,30 @@ func _render_move_list() -> void:
 
 
 func _build_new_game_confirmation_overlay() -> void:
-	new_game_confirmation_overlay = ColorRect.new()
-	new_game_confirmation_overlay.visible = false
-	new_game_confirmation_overlay.color = Color(0.005, 0.008, 0.014, 0.78)
-	new_game_confirmation_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	new_game_confirmation_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(new_game_confirmation_overlay)
-
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	new_game_confirmation_overlay.add_child(center)
-
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(440, 220)
-	panel.add_theme_stylebox_override("panel", _make_style(_theme_color("hud_dark"), 2, Color(1, 1, 1, 0.14), 10))
-	center.add_child(panel)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 22)
-	margin.add_theme_constant_override("margin_top", 20)
-	margin.add_theme_constant_override("margin_right", 22)
-	margin.add_theme_constant_override("margin_bottom", 20)
-	panel.add_child(margin)
-
-	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 12)
-	margin.add_child(box)
-
-	new_game_confirmation_title_label = Label.new()
-	new_game_confirmation_title_label.text = _t("confirm_new_game_title")
+	var popup = ConfirmPopup.instantiate()
+	new_game_confirmation_overlay = popup
+	popup.dismiss_on_dim = false
+	layers.layer("Popup").add_child(popup)
+	var frame: PanelContainer = popup.get_node("Center/Frame")
+	frame.custom_minimum_size.x = 548
+	frame.get_node("Body").add_theme_constant_override("separation", 26)
+	frame.get_node("Body/Header/Close").hide()
+	new_game_confirmation_title_label = frame.get_node("Body/Header/Title")
+	popup.set_title(_t("confirm_new_game_title"))
 	new_game_confirmation_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	new_game_confirmation_title_label.add_theme_font_size_override("font_size", _font_size(26))
-	new_game_confirmation_title_label.add_theme_color_override("font_color", _theme_color("text_primary"))
-	_apply_text_visibility(new_game_confirmation_title_label, 2, _theme_color("text_primary"))
-	box.add_child(new_game_confirmation_title_label)
-
+	new_game_confirmation_title_label.add_theme_font_size_override("font_size", _font_size(34))
 	new_game_confirmation_body_label = Label.new()
 	new_game_confirmation_body_label.text = _t("confirm_new_game_body")
+	new_game_confirmation_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	new_game_confirmation_body_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	new_game_confirmation_body_label.add_theme_font_size_override("font_size", _font_size(17))
-	new_game_confirmation_body_label.add_theme_color_override("font_color", _theme_color("text_muted"))
-	_apply_text_visibility(new_game_confirmation_body_label, 1, _theme_color("text_muted"))
-	box.add_child(new_game_confirmation_body_label)
-
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 8)
-	box.add_child(buttons)
-
-	new_game_confirmation_cancel_button = _make_action_button(
-		_t("confirm_no"),
-		func() -> void: _cancel_new_game_confirmation(),
-		false,
-	)
-	buttons.add_child(new_game_confirmation_cancel_button)
-	new_game_confirmation_confirm_button = _make_action_button(
-		_t("confirm_yes"),
-		func() -> void: _confirm_new_game(),
-		true,
-	)
-	buttons.add_child(new_game_confirmation_confirm_button)
+	new_game_confirmation_body_label.add_theme_font_size_override("font_size", _font_size(23))
+	popup.add_content(new_game_confirmation_body_label)
+	new_game_confirmation_cancel_button = popup.add_action(_t("confirm_no"), _cancel_new_game_confirmation)
+	new_game_confirmation_confirm_button = popup.add_action(_t("confirm_yes"), _confirm_new_game, true)
+	for button in [new_game_confirmation_cancel_button, new_game_confirmation_confirm_button]:
+		Eclipse.skin_button(button, button == new_game_confirmation_confirm_button)
+		button.custom_minimum_size.y = 86
+		button.add_theme_font_size_override("font_size", _font_size(25))
 
 
 func _make_segment_button(text: String, action: Callable) -> Button:
@@ -2329,7 +2256,7 @@ func _make_segment_button(text: String, action: Callable) -> Button:
 	button.custom_minimum_size = Vector2(124, ACTION_BUTTON_HEIGHT)
 	button.text = text
 	button.toggle_mode = true
-	button.focus_mode = Control.FOCUS_NONE
+	button.focus_mode = Control.FOCUS_ALL
 	button.add_theme_font_size_override("font_size", _font_size(21))
 	button.pressed.connect(action)
 	return button
@@ -2340,32 +2267,12 @@ func _make_action_button(text: String, action: Callable, primary: bool = false) 
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
 	button.custom_minimum_size = Vector2(128, ACTION_BUTTON_HEIGHT)
 	button.text = text
-	button.focus_mode = Control.FOCUS_NONE
+	button.focus_mode = Control.FOCUS_ALL
 	button.add_theme_font_size_override("font_size", _font_size(20))
-	var bg := _theme_color("accent") if primary else _theme_color("hud")
-	var fg := Color(0.055, 0.050, 0.041, 1.0) if primary else _theme_color("text_primary")
-	var normal_border := bg.lightened(0.18) if primary else Color(0.82, 0.72, 0.54, 0.34)
-	button.add_theme_stylebox_override(
-		"normal",
-		_make_tactile_button_style(bg, normal_border, 4, 3),
-	)
-	button.add_theme_stylebox_override(
-		"hover",
-		_make_tactile_button_style(bg.lightened(0.07), normal_border.lightened(0.10), 5, 3),
-	)
-	button.add_theme_stylebox_override(
-		"pressed",
-		_make_tactile_button_style(bg.darkened(0.12), Color(0, 0, 0, 0.34), 1, 1),
-	)
-	button.add_theme_stylebox_override(
-		"disabled",
-		_make_tactile_button_style(_theme_color("hud_dark"), Color(1, 1, 1, 0.08), 0, 0),
-	)
-	button.add_theme_color_override("font_color", fg)
-	button.add_theme_color_override("font_hover_color", fg)
-	button.add_theme_color_override("font_pressed_color", fg)
-	button.add_theme_color_override("font_disabled_color", Color(_theme_color("text_muted"), 0.46))
-	_apply_text_visibility(button, 1, fg)
+	Eclipse.skin_button(button, primary)
+	if primary:
+		button.set_meta("ui_sfx_kind", "confirm")
+	button.button_down.connect(func() -> void: Juice.press_punch(button))
 	button.pressed.connect(action)
 	return button
 
@@ -2428,7 +2335,7 @@ func _make_choice_section(title_text: String, option_ids: Array, option_labels: 
 
 	var title := Label.new()
 	title.text = title_text
-	title.add_theme_font_size_override("font_size", _font_size(16))
+	title.add_theme_font_size_override("font_size", _font_size(20))
 	title.add_theme_color_override("font_color", _theme_color("text_muted"))
 	_apply_text_visibility(title, 1, _theme_color("text_muted"))
 	section.add_child(title)
@@ -2444,6 +2351,8 @@ func _make_choice_section(title_text: String, option_ids: Array, option_labels: 
 		var button := _make_choice_button(label, option_id == selected_id)
 		button.pressed.connect(action.bind(option_id))
 		row.add_child(button)
+		var available := (514 - 8 * (option_ids.size() - 1)) / float(option_ids.size())
+		Eclipse.fit_button(button, available - 21, _font_size(21), theme.default_font)
 		button_store.append({
 			"id": option_id,
 			"button": button,
@@ -2459,7 +2368,7 @@ func _make_choice_button(text: String, active: bool) -> Button:
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.text = text
 	button.toggle_mode = true
-	button.focus_mode = Control.FOCUS_NONE
+	button.focus_mode = Control.FOCUS_ALL
 	button.add_theme_font_size_override("font_size", _font_size(19))
 	button.button_pressed = active
 	_apply_segment_style(button, active)
@@ -2469,16 +2378,16 @@ func _make_choice_button(text: String, active: bool) -> Button:
 func _make_toggle_button(text: String, key: String) -> CheckButton:
 	var toggle := CheckButton.new()
 	toggle.mouse_filter = Control.MOUSE_FILTER_PASS
-	toggle.custom_minimum_size = Vector2(0, ACTION_BUTTON_HEIGHT)
+	toggle.custom_minimum_size = Vector2(0, 66)
 	toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	toggle.text = text
-	toggle.focus_mode = Control.FOCUS_NONE
-	toggle.add_theme_font_size_override("font_size", _font_size(19))
+	toggle.focus_mode = Control.FOCUS_ALL
+	toggle.add_theme_font_size_override("font_size", _font_size(23))
 	var default_settings := ReversiEngine.default_settings()
 	var settings: Dictionary = state.get("settings", default_settings)
 	toggle.button_pressed = bool(settings.get(key, default_settings.get(key, true)))
-	toggle.add_theme_stylebox_override("normal", _make_style(_theme_color("hud"), 1, Color(1, 1, 1, 0.10), 6))
-	toggle.add_theme_stylebox_override("hover", _make_style(_theme_color("hud").lightened(0.08), 1, Color(1, 1, 1, 0.18), 6))
+	for style in ["normal", "pressed", "hover", "hover_pressed"]:
+		toggle.add_theme_stylebox_override(style, StyleBoxEmpty.new())
 	toggle.add_theme_color_override("font_color", _theme_color("text_primary"))
 	toggle.add_theme_color_override("font_hover_color", _theme_color("text_primary"))
 	_apply_text_visibility(toggle, 1, _theme_color("text_primary"))
@@ -2487,6 +2396,11 @@ func _make_toggle_button(text: String, key: String) -> CheckButton:
 		current_settings[key] = enabled
 		state["settings"] = current_settings
 		_save_preferences()
+		if key == "sound":
+			ui_sfx.enabled = enabled and AudioServer.get_driver_name() != "Dummy"
+		if key == "reduce_motion":
+			Juice.reduced_motion = enabled
+			_stop_score_motion()
 		if key == "music":
 			_sync_music_playback()
 		if key == "show_coordinates":
@@ -2984,16 +2898,18 @@ func _update_replay_controls() -> void:
 
 
 func _request_new_game(stone: int) -> void:
+	if new_game_confirmation_overlay.visible:
+		return
 	if !_has_game_in_progress():
 		_start_new_game(stone)
 		return
 	_pending_new_game_stone = stone
-	new_game_confirmation_overlay.visible = true
+	new_game_confirmation_overlay.open()
 
 
 func _cancel_new_game_confirmation() -> void:
 	_pending_new_game_stone = ReversiEngine.NONE
-	new_game_confirmation_overlay.visible = false
+	new_game_confirmation_overlay.close()
 	_update_mode_buttons()
 
 
@@ -3006,6 +2922,7 @@ func _confirm_new_game() -> void:
 
 
 func _start_new_game(stone: int, persist: bool = true) -> void:
+	_stop_score_motion()
 	_clear_hint_highlight()
 	_hide_move_list()
 	ai_move_pending = false
@@ -3071,17 +2988,22 @@ static func board_frame_size_for_board(board_size: int) -> int:
 	)
 
 
+func _player_caption(key: String) -> String:
+	var text := _t(key)
+	return text.insert(1, "\n") if _current_locale_id() == "ja" else text.replace(" ", "\n")
+
+
 func _sync_identity_labels() -> void:
 	if player_info_label == null:
 		return
 	if _is_local_game():
-		player_info_label.text = _t("black_player")
-		ai_info_label.text = _t("white_player")
+		player_info_label.text = _player_caption("black_player")
+		ai_info_label.text = _player_caption("white_player")
 		player_stone_view.texture = _texture_for_stone(ReversiEngine.BLACK)
 		ai_stone_view.texture = _texture_for_stone(ReversiEngine.WHITE)
 		return
-	player_info_label.text = "%s / %s" % [_t("you"), _piece_label(player_stone)]
-	ai_info_label.text = "%s / %s" % [_t("ai"), _piece_label(ReversiEngine.opponent(player_stone))]
+	player_info_label.text = "%s\n%s" % [_t("you"), _piece_label(player_stone)]
+	ai_info_label.text = "%s\n%s" % [_t("ai"), _piece_label(ReversiEngine.opponent(player_stone))]
 	player_stone_view.texture = _texture_for_stone(player_stone)
 	ai_stone_view.texture = _texture_for_stone(ReversiEngine.opponent(player_stone))
 
@@ -3090,6 +3012,7 @@ func _on_undo_pressed(persist: bool = true) -> void:
 	if !_can_undo():
 		return
 	_clear_hint_highlight()
+	_stop_score_motion()
 	var result := ReversiEngine.undo_last_round(state)
 	if !bool(result.get("ok", false)):
 		return
@@ -3185,6 +3108,7 @@ func _maybe_play_ai_turn() -> void:
 	ai_move_pending = true
 	input_locked = true
 	status_label.text = _t("status_ai_thinking")
+	Eclipse.fit(status_label, 142, _font_size(26))
 	var expected_game_seed: int = int(state.get("game_seed", -1))
 	var expected_history_size: int = state.get("move_history", []).size()
 	var target_delay: float = _sample_ai_think_delay()
@@ -3298,13 +3222,46 @@ func _ai_turn_is_current(ai_stone: int, game_seed: int, history_size: int) -> bo
 
 
 func _render_with_animation(before_board: Array, result: Dictionary) -> void:
+	var moving_state := state
+	_stop_score_motion()
 	input_locked = true
-	_render()
+	_render(true)
 	_prepare_placed_piece_transition(result)
 	await get_tree().process_frame
+	if !is_same(state, moving_state):
+		return
 	await _animate_move_result(before_board, result)
+	if !is_same(state, moving_state):
+		return
 	input_locked = false
 	_render()
+	_highlight_score(result)
+
+
+func _stop_score_motion() -> void:
+	if is_instance_valid(flight):
+		flight.hide()
+		flight.queue_free()
+		flight = null
+	if score_punch != null and score_punch.is_valid():
+		score_punch.kill()
+		player_score_label.scale = Vector2.ONE
+		ai_score_label.scale = Vector2.ONE
+
+
+func _highlight_score(result: Dictionary) -> void:
+	var flips: Array = result.get("flipped", [])
+	if _reduce_motion_enabled() or flips.is_empty() or replay_active or screen_margin.focus_behavior_recursive == Control.FOCUS_BEHAVIOR_DISABLED:
+		return
+	var last: Dictionary = flips.back()
+	var piece: Control = cell_piece_views[last.x][last.y]
+	var left := ReversiEngine.BLACK if _is_local_game() else player_stone
+	var score := player_score_label if int(result.placed.stone) == left else ai_score_label
+	var start := piece.get_global_rect().get_center() - Vector2(30, 30)
+	flight = Eclipse.art(preload("res://assets/eclipse/flight.svg"), Rect2(start, Vector2(60, 60)))
+	layers.layer("Hud").add_child(flight)
+	Juice.fly_to(flight, score.get_global_rect().get_center(), 0.38)
+	score_punch = Juice.press_punch(score, 1.12, 0.18)
 
 
 func _animate_move_result(before_board: Array, result: Dictionary) -> void:
@@ -3406,30 +3363,46 @@ func _prepare_placed_piece_transition(result: Dictionary) -> void:
 	view.scale = Vector2.ONE * LEGAL_MOVE_GHOST_SCALE
 
 
-func _render() -> void:
+func _render(defer_score := false) -> void:
 	_sync_identity_labels()
 	var counts := ReversiEngine.count_pieces(state.get("board", []))
 	var black_score := int(counts["black"])
 	var white_score := int(counts["white"])
-	player_score_label.text = str(
-		black_score if _is_local_game() or player_stone == ReversiEngine.BLACK else white_score
-	)
-	ai_score_label.text = str(
-		white_score if _is_local_game() or player_stone == ReversiEngine.BLACK else black_score
-	)
+	var black_first := _is_local_game() or player_stone == ReversiEngine.BLACK
+	duel_background.flip_h = !black_first
+	for label in [player_info_label, player_score_label]:
+		label.add_theme_color_override("font_color", Eclipse.Ivory if black_first else Eclipse.Ink)
+	for label in [ai_info_label, ai_score_label]:
+		label.add_theme_color_override("font_color", Eclipse.Ink if black_first else Eclipse.Ivory)
+	if defer_score:
+		black_score = int(player_score_label.text if black_first else ai_score_label.text)
+		white_score = int(ai_score_label.text if black_first else player_score_label.text)
+	else:
+		player_chip.set_value(black_score if black_first else white_score, false)
+		ai_chip.set_value(white_score if black_first else black_score, false)
+	for label in [player_score_label, ai_score_label]:
+		Eclipse.fit(label, 70, _font_size(62))
+	for label in [player_info_label, ai_info_label]:
+		Eclipse.fit(label, 75, _font_size(22))
 	var player_score := black_score if player_stone == ReversiEngine.BLACK else white_score
 	var ai_score := white_score if player_stone == ReversiEngine.BLACK else black_score
 
 	status_label.text = _status_text()
+	turn_stone.texture = _texture_for_stone(int(state.get("current_turn", ReversiEngine.NONE)))
+	Eclipse.fit(status_label, 142, _font_size(26))
 	move_count_label.text = _t("move_list_entry") % [
 		state.get("move_history", []).size(),
 		_last_move_text(),
 	]
+	Eclipse.fit_button(move_count_label, 149, _font_size(21), theme.default_font)
 	footer_primary_label.text = (
 		_local_advantage_text(black_score, white_score)
 		if _is_local_game()
 		else _advantage_text(player_score, ai_score)
 	)
+	if _current_variant() == ReversiEngine.VARIANT_ANTI:
+		footer_primary_label.text = "%s  %s %d / %s %d" % [_t("variant_anti"), _t("black"), black_score, _t("white"), white_score]
+	Eclipse.fit(footer_primary_label, 208, _font_size(22))
 	black_meter.size_flags_stretch_ratio = max(1.0, float(black_score))
 	white_meter.size_flags_stretch_ratio = max(1.0, float(white_score))
 	_update_meter_accessibility(black_score, white_score)
@@ -3439,6 +3412,11 @@ func _render() -> void:
 		undo_button.disabled = !_can_undo()
 	if hint_button != null:
 		hint_button.disabled = !_can_show_hint()
+	for tool in [hint_button, undo_button]:
+		tool.modulate = Color(1, 1, 1, 0.52) if tool.disabled else Color.WHITE
+	new_game_button.disabled = replay_active
+	black_button.disabled = replay_active
+	white_button.disabled = replay_active
 	_update_replay_controls()
 
 	var board: Array = state.get("board", [])
@@ -3451,7 +3429,7 @@ func _render() -> void:
 			var is_last := _is_last_move(x, y)
 			_render_cell(x, y, piece, is_valid, is_last)
 
-	if replay_active:
+	if replay_active or defer_score:
 		result_overlay.visible = false
 	elif bool(state.get("game_over", false)):
 		_update_result_overlay()
@@ -3468,8 +3446,9 @@ func _render_cell(x: int, y: int, piece: int, is_valid: bool, is_last: bool) -> 
 	var hint_view: PanelContainer = cell_hint_views[x][y]
 	var flip_count_label: Label = cell_flip_count_labels[x][y]
 	var recommendation_view: PanelContainer = cell_recommendation_views[x][y]
+	button.get_node("LastMove").visible = is_last
 	var base := _board_cell_color(x, y)
-	var border_width := (5 if _high_contrast_enabled() else 3) if is_last else 0
+	var border_width := 5 if is_last and _high_contrast_enabled() else 0
 	var border_color := _theme_color("accent") if is_last else Color.TRANSPARENT
 
 	button.mouse_default_cursor_shape = Control.CURSOR_ARROW
@@ -3492,6 +3471,7 @@ func _render_cell(x: int, y: int, piece: int, is_valid: bool, is_last: bool) -> 
 		piece_view.modulate = Color.TRANSPARENT
 		piece_view.scale = Vector2.ONE
 		var show_flip_count := _show_flip_counts_enabled()
+		hint_view.get_node("Legal").visible = !show_flip_count
 		if _show_moves_enabled() or show_flip_count:
 			base = base.lightened(0.08)
 			hint_view.visible = true
@@ -3528,6 +3508,7 @@ func _update_meter_accessibility(black_score: int, white_score: int) -> void:
 	var white_color := _stone_theme_color("white_meter")
 	black_meter.color = black_color.darkened(0.55) if enabled else black_color
 	white_meter.color = white_color.lightened(0.22) if enabled else white_color
+	black_meter_label.get_parent().visible = enabled
 	black_meter_label.visible = enabled
 	white_meter_label.visible = enabled
 	black_meter_label.text = "%s %d" % [_t("black"), black_score] if enabled else ""
@@ -3547,7 +3528,7 @@ func _legal_move_hint_style() -> StyleBoxFlat:
 		return _make_style(Color(1.0, 1.0, 1.0, 0.04), 3, _theme_color("hint_border"), 18)
 	var fill := _theme_color("hint")
 	fill.a = 0.08
-	return _make_style(fill, 2, _theme_color("hint_border"), 14)
+	return _make_style(fill, 2, _theme_color("hint_border"), 40)
 
 
 func _prepare_piece_view(x: int, y: int) -> void:
@@ -3708,7 +3689,7 @@ func _sync_music_playback() -> bool:
 # X·Y 각각의 stretch 스케일(vp/win)을 써서 가로/세로 비율이 달라도 정확하고, 좌우 노치(가로 방향)도 반영한다.
 # 데스크톱/웹에서는 safe area 가 전체 창이라 네 값 모두 0 이다. static 순수함수라 회귀 테스트가 쉽다.
 static func compute_safe_area_margins(safe: Rect2i, win: Vector2i, vp: Vector2) -> Dictionary:
-	if win.x <= 0 or win.y <= 0:
+	if win.x <= 0 or win.y <= 0 or !safe.intersects(Rect2i(Vector2i.ZERO, win)):
 		return {"left": 0.0, "top": 0.0, "right": 0.0, "bottom": 0.0}
 	var sx: float = vp.x / float(win.x)
 	var sy: float = vp.y / float(win.y)
@@ -3721,6 +3702,9 @@ static func compute_safe_area_margins(safe: Rect2i, win: Vector2i, vp: Vector2) 
 
 
 func _safe_area_margins() -> Dictionary:
+	# 데스크톱의 전역 디스플레이 좌표는 게임 창 안의 여백이 아니다.
+	if not OS.has_feature("mobile"):
+		return {"left": 0, "top": 0, "right": 0, "bottom": 0}
 	return compute_safe_area_margins(
 		DisplayServer.get_display_safe_area(),
 		DisplayServer.window_get_size(),
@@ -3750,8 +3734,8 @@ func _update_mode_buttons() -> void:
 	white_button.visible = !_is_local_game()
 	black_button.button_pressed = player_stone == ReversiEngine.BLACK
 	white_button.button_pressed = player_stone == ReversiEngine.WHITE
-	_apply_segment_style(black_button, black_button.button_pressed)
-	_apply_segment_style(white_button, white_button.button_pressed)
+	Eclipse.select_tool(black_button, black_button.button_pressed)
+	Eclipse.select_tool(white_button, white_button.button_pressed)
 
 
 func _update_settings_choice_buttons() -> void:
@@ -3778,18 +3762,7 @@ func _update_choice_buttons(button_entries: Array, selected_id: String) -> void:
 
 
 func _apply_segment_style(button: Button, active: bool) -> void:
-	var bg := _theme_color("accent") if active else _theme_color("hud")
-	var fg := Color(0.055, 0.050, 0.041, 1.0) if active else _theme_color("text_primary")
-	var border := bg.lightened(0.18) if active else Color(0.82, 0.72, 0.54, 0.34)
-	button.add_theme_stylebox_override("normal", _make_tactile_button_style(bg, border, 3, 2))
-	button.add_theme_stylebox_override("hover", _make_tactile_button_style(bg.lightened(0.07), border.lightened(0.10), 4, 2))
-	button.add_theme_stylebox_override("pressed", _make_tactile_button_style(bg.darkened(0.12), Color(0, 0, 0, 0.34), 1, 1))
-	button.add_theme_stylebox_override("disabled", _make_tactile_button_style(_theme_color("hud_dark"), Color(1, 1, 1, 0.08), 0, 0))
-	button.add_theme_color_override("font_color", fg)
-	button.add_theme_color_override("font_hover_color", fg)
-	button.add_theme_color_override("font_pressed_color", fg)
-	button.add_theme_color_override("font_disabled_color", Color(_theme_color("text_muted"), 0.46))
-	_apply_text_visibility(button, 1, fg)
+	Eclipse.skin_button(button, active)
 
 
 func _update_result_overlay(persist_stats: bool = true) -> void:
@@ -3801,6 +3774,7 @@ func _update_result_overlay(persist_stats: bool = true) -> void:
 		return
 	if result_restart_button != null:
 		result_restart_button.text = _t("restart")
+		result_restart_button.add_theme_font_size_override("font_size", _font_size(20))
 	var winner := int(state.get("winner", ReversiEngine.NONE))
 	var result_kind := ""
 	if _is_local_game() and winner == ReversiEngine.BLACK:
@@ -3917,6 +3891,7 @@ func _update_puzzle_result_overlay(black_score: int, white_score: int) -> void:
 		result_replay_button.disabled = true
 	if result_restart_button != null:
 		result_restart_button.text = _t("puzzle_standard_game")
+		Eclipse.fit_button(result_restart_button, 212, _font_size(20), theme.default_font)
 	_show_result_overlay(winner)
 	if !_interstitial_shown_this_game:
 		_interstitial_shown_this_game = true
@@ -3926,56 +3901,56 @@ func _update_puzzle_result_overlay(black_score: int, white_score: int) -> void:
 func _show_result_overlay(winner: int) -> void:
 	result_overlay.visible = true
 	var has_winner := winner == ReversiEngine.BLACK or winner == ReversiEngine.WHITE
-	result_winner_stone_view.visible = has_winner
-	result_winner_stone_view.texture = _texture_for_stone(winner) if has_winner else null
+	var celebrate := _puzzle_success if _is_puzzle_active() else has_winner and (_is_local_game() or winner == player_stone)
+	result_winner_stone_view.get_parent().get_node("Medal").visible = celebrate
+	result_winner_stone_view.visible = has_winner or celebrate
+	result_winner_stone_view.texture = _texture_for_stone(winner if has_winner else player_stone)
+	Eclipse.fit(result_title_label, 482, _font_size(52))
 	if _result_animation_played_this_game:
 		return
 	_result_animation_played_this_game = true
-
-	result_overlay.modulate = Color.WHITE
-	result_panel.scale = Vector2.ONE
-	result_winner_stone_view.scale = Vector2.ONE
 	if _reduce_motion_enabled():
 		return
 
-	result_overlay.modulate.a = 0.0
-	result_panel.scale = Vector2(0.86, 0.86)
-	_motion_tween_count += 1
+	# anticipation — 결과판이 나타나는 동안에도 다시 시작과 기보 열기를 허용한다.
 	_result_entry_animation_count += 1
-	var entry_tween := create_tween()
-	entry_tween.set_parallel(true)
-	entry_tween.tween_property(
-		result_overlay,
-		"modulate:a",
-		1.0,
-		0.18,
-	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	entry_tween.tween_property(
-		result_panel,
-		"scale",
-		Vector2.ONE,
-		0.28,
-	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-	if !has_winner:
-		return
-	result_winner_stone_view.scale = Vector2(0.72, 0.72)
 	_motion_tween_count += 1
+	result_panel.pivot_offset = result_panel.custom_minimum_size * 0.5
+	result_panel.scale = Vector2.ONE * 0.89
+	result_overlay.modulate.a = 0.0
+	result_motion = result_panel.create_tween()
+	result_motion.tween_property(result_overlay, "modulate:a", 1.0, 0.16)
+	result_motion.parallel().tween_property(result_panel, "scale", Vector2.ONE, 0.21).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if !celebrate:
+		return
+
+	# impact — 승리와 퍼즐 성공에만 메달을 밝힌다.
 	_winner_emphasis_animation_count += 1
-	var winner_tween := create_tween()
-	winner_tween.tween_interval(0.10)
-	winner_tween.tween_property(
-		result_winner_stone_view,
-		"scale",
-		Vector2(1.16, 1.16),
-		0.18,
-	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	winner_tween.tween_property(
-		result_winner_stone_view,
-		"scale",
-		Vector2.ONE,
-		0.16,
-	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_motion_tween_count += 1
+	result_motion.tween_callback(_emit_medal_burst)
+	result_motion.tween_property(result_winner_stone_view, "scale", Vector2.ONE * 1.12, 0.11)
+	# settle — 점수 강조 뒤 최종 크기로 돌아간다.
+	result_motion.tween_property(result_winner_stone_view, "scale", Vector2.ONE, 0.12)
+	result_motion.parallel().tween_callback(Juice.center_pivot.bind(result_score_label))
+	result_motion.parallel().tween_property(result_score_label, "scale", Vector2.ONE * 1.09, 0.07)
+	result_motion.tween_property(result_score_label, "scale", Vector2.ONE, 0.08)
+
+
+func _emit_medal_burst() -> void:
+	result_burst.restart()
+	result_burst.emitting = true
+
+
+func _stop_hidden_result() -> void:
+	if result_overlay.visible:
+		return
+	if result_motion != null and result_motion.is_valid():
+		result_motion.kill()
+	result_burst.emitting = false
+	result_overlay.modulate = Color.WHITE
+	result_panel.scale = Vector2.ONE
+	result_winner_stone_view.scale = Vector2.ONE
+	result_score_label.scale = Vector2.ONE
 
 
 func _current_difficulty_stats_text() -> String:
@@ -4128,19 +4103,6 @@ func _local_advantage_text(black_score: int, white_score: int) -> String:
 	if diff < 0:
 		return _t("focus_white_leads") % abs(diff)
 	return _t("focus_even")
-
-
-func _make_ui_theme() -> Theme:
-	var ui_theme := Theme.new()
-	var ui_font := FontVariation.new()
-	ui_font.base_font = UI_FONT
-	ui_font.set_fallbacks([JAPANESE_FONT])
-	ui_theme.default_font = ui_font
-	ui_theme.default_font_size = _font_size(17)
-	for theme_type in ["Label", "Button", "CheckButton"]:
-		ui_theme.set_color("font_outline_color", theme_type, Color(0.0, 0.0, 0.0, 0.58))
-		ui_theme.set_constant("outline_size", theme_type, 1)
-	return ui_theme
 
 
 func _apply_text_visibility(control: Control, outline_size: int, font_color: Color) -> void:
@@ -4532,7 +4494,7 @@ func _theme_config(theme_id: String = "") -> Dictionary:
 			config = {
 				"bg": Color(0.018, 0.034, 0.052, 1.0),
 				"hud": Color(0.055, 0.095, 0.125, 1.0),
-				"hud_dark": Color(0.032, 0.055, 0.08, 1.0),
+
 				"board_frame": Color(0.0, 0.045, 0.078, 1.0),
 				"board_frame_border": Color(0.22, 0.72, 0.86, 0.45),
 				"board_surface": Color(0.055, 0.42, 0.48, 1.0),
@@ -4550,7 +4512,7 @@ func _theme_config(theme_id: String = "") -> Dictionary:
 			config = {
 				"bg": Color(0.045, 0.031, 0.024, 1.0),
 				"hud": Color(0.135, 0.09, 0.055, 1.0),
-				"hud_dark": Color(0.075, 0.047, 0.032, 1.0),
+
 				"board_frame": Color(0.045, 0.022, 0.012, 1.0),
 				"board_frame_border": Color(0.76, 0.36, 0.12, 0.45),
 				"board_surface": Color(0.31, 0.34, 0.15, 1.0),
@@ -4568,7 +4530,7 @@ func _theme_config(theme_id: String = "") -> Dictionary:
 			config = {
 				"bg": Color(0.018, 0.035, 0.024, 1.0),
 				"hud": Color(0.055, 0.105, 0.070, 1.0),
-				"hud_dark": Color(0.025, 0.060, 0.038, 1.0),
+
 				"board_frame": Color(0.008, 0.014, 0.010, 1.0),
 				"board_frame_border": Color(0.34, 0.45, 0.30, 0.72),
 				"board_surface": Color(0.055, 0.31, 0.135, 1.0),
@@ -4586,7 +4548,7 @@ func _theme_config(theme_id: String = "") -> Dictionary:
 			config = {
 				"bg": Color(0.055, 0.027, 0.050, 1.0),
 				"hud": Color(0.145, 0.066, 0.115, 1.0),
-				"hud_dark": Color(0.085, 0.038, 0.070, 1.0),
+
 				"board_frame": Color(0.050, 0.018, 0.038, 1.0),
 				"board_frame_border": Color(0.92, 0.48, 0.64, 0.58),
 				"board_surface": Color(0.46, 0.18, 0.27, 1.0),
@@ -4604,11 +4566,11 @@ func _theme_config(theme_id: String = "") -> Dictionary:
 			config = {
 				"bg": BG_COLOR,
 				"hud": HUD_COLOR,
-				"hud_dark": HUD_DARK,
+
 				"board_frame": Color(0.055, 0.047, 0.040, 1.0),
 				"board_frame_border": Color(0.72, 0.58, 0.37, 0.82),
-				"board_surface": Color(0.050, 0.31, 0.17, 1.0),
-				"board_grid": Color(0.010, 0.075, 0.038, 0.96),
+				"board_surface": Color("146858"),
+				"board_grid": Color("062f2c"),
 				"meter_bg": Color(0.014, 0.014, 0.013, 1.0),
 				"text_primary": TEXT_PRIMARY,
 				"text_muted": TEXT_MUTED,
@@ -4625,8 +4587,8 @@ func _theme_config(theme_id: String = "") -> Dictionary:
 
 
 static func board_depth_palette(surface: Color, muted: Color) -> Dictionary:
-	var highlight := surface.lightened(0.18)
-	highlight.a = 0.48
+	var highlight := surface.lightened(0.12)
+	highlight.a = 0.30
 	var shadow := surface.darkened(0.34)
 	shadow.a = 0.55
 	var guide := muted
@@ -4696,54 +4658,6 @@ func _texture_for_stone(stone: int) -> Texture2D:
 	if stone == ReversiEngine.WHITE:
 		return _stone_theme_texture("white_texture")
 	return _stone_theme_texture("black_texture")
-
-
-func _make_lacquer_panel_style(
-	horizontal_content_margin: float = 12.0,
-	vertical_content_margin: float = 8.0,
-) -> StyleBoxTexture:
-	var style := StyleBoxTexture.new()
-	style.texture = MOONLIT_LACQUER_PANEL
-	style.texture_margin_left = 42.0
-	style.texture_margin_top = 28.0
-	style.texture_margin_right = 42.0
-	style.texture_margin_bottom = 28.0
-	style.content_margin_left = horizontal_content_margin
-	style.content_margin_top = vertical_content_margin
-	style.content_margin_right = horizontal_content_margin
-	style.content_margin_bottom = vertical_content_margin
-	style.draw_center = true
-	return style
-
-
-func _make_board_frame_style() -> StyleBoxFlat:
-	var style := _make_style(
-		_theme_color("board_frame"),
-		3,
-		_theme_color("board_frame_border"),
-		12,
-	)
-	style.shadow_color = Color(0.0, 0.0, 0.0, 0.72)
-	style.shadow_size = 10
-	style.shadow_offset = Vector2(0, 5)
-	return style
-
-
-func _make_tactile_button_style(
-	bg: Color,
-	border_color: Color,
-	shadow_size: int,
-	shadow_offset_y: int,
-) -> StyleBoxFlat:
-	var style := _make_style(bg, 1, border_color, 12)
-	style.shadow_color = Color(0.0, 0.0, 0.0, 0.62)
-	style.shadow_size = shadow_size
-	style.shadow_offset = Vector2(0, shadow_offset_y)
-	style.content_margin_left = 8
-	style.content_margin_top = 4
-	style.content_margin_right = 8
-	style.content_margin_bottom = 4
-	return style
 
 
 func _make_style(bg: Color, border_width: int = 0, border_color: Color = Color.TRANSPARENT, radius: int = 0) -> StyleBoxFlat:
