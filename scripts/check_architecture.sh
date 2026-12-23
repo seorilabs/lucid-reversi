@@ -34,4 +34,14 @@ if grep -nE "${godot_forbidden_pattern}" "${godot_core_file}"; then
   exit 1
 fi
 
+# game-foundation 1.3.0에서 가져온 UI 파일만 원본과 대조한다.
+(
+  cd godot/addons/seorilabs_game
+  if command -v sha256sum >/dev/null; then
+    sha256sum -c ui-kit.sha256
+  else
+    shasum -a 256 -c ui-kit.sha256
+  fi
+)
+
 echo "Architecture boundary check passed."

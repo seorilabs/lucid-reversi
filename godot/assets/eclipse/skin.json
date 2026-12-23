@@ -1,0 +1,148 @@
+{
+  "id": "eclipse",
+  "contract": "1.1.0",
+  "background": "#08191c",
+  "panel": "#183337",
+  "primary": "#f6c365",
+  "text": "#fff3d4",
+  "focus": "#fff59c",
+  "textures": {
+    "button_primary": {
+      "margins": [
+        30,
+        30,
+        30,
+        34
+      ],
+      "content": [
+        10,
+        4,
+        10,
+        6
+      ],
+      "minimum": [
+        64,
+        64
+      ],
+      "normal": "button_primary_normal.svg",
+      "pressed": "button_primary_pressed.svg",
+      "disabled": "button_primary_disabled.svg"
+    },
+    "button_secondary": {
+      "margins": [
+        30,
+        30,
+        30,
+        34
+      ],
+      "content": [
+        10,
+        4,
+        10,
+        6
+      ],
+      "minimum": [
+        64,
+        64
+      ],
+      "normal": "button_secondary_normal.svg",
+      "pressed": "button_secondary_pressed.svg",
+      "disabled": "button_secondary_disabled.svg"
+    },
+    "panel": {
+      "normal": "panel.svg",
+      "margins": [
+        27,
+        27,
+        27,
+        27
+      ],
+      "content": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "minimum": [
+        54,
+        54
+      ]
+    },
+    "chip": {
+      "normal": "chip.svg",
+      "margins": [
+        45,
+        45,
+        45,
+        45
+      ],
+      "content": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "minimum": [
+        90,
+        90
+      ]
+    },
+    "popup_frame": {
+      "normal": "popup_frame.svg",
+      "margins": [
+        42,
+        42,
+        42,
+        42
+      ],
+      "content": [
+        22,
+        22,
+        22,
+        22
+      ],
+      "minimum": [
+        84,
+        84
+      ]
+    },
+    "board": {
+      "normal": "board.svg",
+      "margins": [
+        21,
+        21,
+        21,
+        21
+      ],
+      "content": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "minimum": [
+        42,
+        42
+      ]
+    }
+  },
+  "fonts": {
+    "display_ko": "res://addons/seorilabs_game/fonts/Jua.ttf",
+    "display_en": "res://addons/seorilabs_game/fonts/Fredoka.ttf",
+    "body": "res://addons/seorilabs_game/fonts/NotoSansKR.ttf",
+    "number": "res://addons/seorilabs_game/fonts/Fredoka.ttf"
+  },
+  "sizes": {
+    "body": 21,
+    "label": 18,
+    "title": 32,
+    "display": 46,
+    "action": 28,
+    "number": 62
+  },
+  "motion": {
+    "press_punch_ms": 100,
+    "pop_in_ms": 220,
+    "pop_out_ms": 140
+  }
+}

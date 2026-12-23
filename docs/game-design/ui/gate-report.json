@@ -1,0 +1,42 @@
+[
+ {
+  "item": "display_font",
+  "status": "PASS",
+  "evidence": "fonts=['res://addons/seorilabs_game/fonts/Fredoka.ttf', 'res://addons/seorilabs_game/fonts/Jua.ttf', 'res://addons/seorilabs_game/fonts/NotoSansKR.ttf', 'res://assets/fonts/DoHyeon-Regular.ttf', 'res://assets/fonts/MPLUSRounded1c-Regular.ttf'] theme_tres=['assets/eclipse/theme.tres']"
+ },
+ {
+  "item": "painted_skin",
+  "status": "PASS",
+  "evidence": "painted=['tests/test_runner.gd', 'scripts/eclipse_ui.gd', 'addons/seorilabs_game/ui_kit/theme_builder.gd', 'assets/eclipse/theme.tres'] skin_json=['assets/eclipse/skin.json']"
+ },
+ {
+  "item": "popup_motion",
+  "status": "PASS",
+  "evidence": "popup=['addons/seorilabs_game/ui_kit/popup_base.gd'] kit=['scripts/bootstrap/main.gd', 'addons/seorilabs_game/ui_kit/popup_base.tscn']"
+ },
+ {
+  "item": "button_sfx",
+  "status": "PASS",
+  "evidence": "attach=['scripts/bootstrap/main.gd'] buttons=11 sfx_connections=1"
+ },
+ {
+  "item": "reward_ceremony",
+  "status": "PASS",
+  "evidence": "kit=[] staged=['scripts/bootstrap/main.gd']"
+ },
+ {
+  "item": "particles",
+  "status": "PASS",
+  "evidence": "particles=['scripts/bootstrap/main.gd', 'addons/seorilabs_game/ui_kit/particles/burst.tscn']"
+ },
+ {
+  "item": "hud_layers",
+  "status": "PASS",
+  "evidence": "canvas_layers=7 kit=['scripts/bootstrap/main.gd', 'addons/seorilabs_game/ui_kit/hud_layers.tscn']"
+ },
+ {
+  "item": "currency_chip",
+  "status": "PASS",
+  "evidence": "kit=['scripts/eclipse_ui.gd', 'addons/seorilabs_game/ui_kit/currency_chip.tscn'] structural=[]"
+ }
+]

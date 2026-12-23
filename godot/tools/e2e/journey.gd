@@ -139,8 +139,16 @@ func _ai_match() -> void:
 	await _choice("difficulty_buttons", "BEGINNER")
 	await _close_settings()
 	await _tap(game.hint_button, "show hint")
+	await driver.shot("02a-hint")
 	driver.step("one legal hint", not game._hinted_move.is_empty())
-	await _play_one_move()
+	# 두 번째 입력은 첫 뒤집힘이 진행 중인 같은 프레임에 보낸다.
+	for cell in [game.cell_buttons[2][3], game.cell_buttons[2][2]]:
+		var center: Vector2 = cell.get_global_rect().get_center()
+		driver._push_button(center, true)
+		driver._push_button(center, false)
+	await driver.frames(1)
+	driver.step("rapid second move blocked while chips wait for flip", game.input_locked and game.state.move_history.size() == 1 and game.player_chip.value == 2)
+	await _settle()
 	driver.step("AI responds with a searched move", game.state.move_history.size() >= 2 and game._ai_sync_fallback_count > 0)
 	await _tap(game.move_count_label, "open move list")
 	driver.step("move list contains played moves", game.move_list_overlay.visible and game.move_list_rows.size() >= 2)
@@ -151,10 +159,14 @@ func _ai_match() -> void:
 	var history_size: int = game.state.move_history.size()
 	await _tap(game.new_game_button, "request new game")
 	driver.step("new game asks confirmation", game.new_game_confirmation_overlay.visible)
+	await create_timer(0.24).timeout
+	await driver.shot("03-confirm")
 	await _tap(game.new_game_confirmation_cancel_button, "cancel new game")
+	driver.step("confirmation closes", await driver.wait_for(func(): return not game.new_game_confirmation_overlay.visible))
 	driver.expect_equal("cancel preserves board", game.state.move_history.size(), history_size)
 	await _tap(game.new_game_button, "request new game again")
 	await _tap(game.new_game_confirmation_confirm_button, "confirm new game")
+	driver.step("confirmation closes", await driver.wait_for(func(): return not game.new_game_confirmation_overlay.visible))
 	driver.expect_equal("confirmed game starts empty", game.state.move_history.size(), 0)
 	driver.step("analytics obeys runtime transport policy", sink.events.is_empty() if DisplayServer.get_name() == "headless" else not sink.events.is_empty())
 	await driver.shot("03-ai-match")
@@ -163,6 +175,11 @@ func _ai_match() -> void:
 func _settings() -> void:
 	driver.begin("settings-localization-accessibility", ["settings-localization", "visual-customization", "accessibility", "audio-haptics", "native-shell"])
 	await _open_settings()
+	var scroll := game.settings_panel.find_child("SettingsScroll", true, false) as ScrollContainer
+	var old_level: String = game.difficulty
+	var point: Vector2 = game.difficulty_buttons[0].button.get_global_rect().get_center()
+	await driver.drag(point, point - Vector2(0, 140), 10, 0.26)
+	driver.step("drag on a level button scrolls without selecting", scroll.scroll_vertical > 0 and game.difficulty == old_level)
 	await _choice("difficulty_buttons", "HARD")
 	driver.expect_equal("hard selected", game.difficulty, "HARD")
 	await _choice("difficulty_buttons", "BEGINNER")
@@ -224,12 +241,24 @@ func _ai_finish() -> void:
 	driver.step("AI match finishes", bool(game.state.game_over) and game.result_overlay.visible)
 	var stats: Dictionary = game.state.stats.BEGINNER
 	driver.expect_equal("one result counted", int(stats.wins) + int(stats.draws) + int(stats.losses), 1)
+	driver.step("white wins 35 to 1", game.result_score_label.text == "35 : 1")
+	var best: String = game._t("result_highlight_flip") % [game._piece_label(EngineRules.WHITE), "A6", 5]
+	driver.step("best flip is white A6", best in game.result_highlights_label.text)
+	await create_timer(0.43).timeout
+	await driver.shot("03b-medal")
+	await create_timer(0.85).timeout
 	await driver.shot("03b-ai-result-stats")
+	await _tap(game.result_move_list_button, "verify the best flip in the move list")
+	var row: Control = game.move_list_rows[27] if game.move_list_rows.size() > 27 else null
+	var marker := row.find_child("MoveListCoordinate", true, false) as Label if row != null else null
+	driver.step("move 28 on the scoreboard matches A6 in the log", marker != null and marker.text == "A6" and marker.text in game.result_highlights_label.text)
+	await _tap(game.move_list_close_button, "return from winning move list")
 	await _tap(game.result_restart_button, "restart after AI game")
 	await _settle()
 	await _tap(game.black_button, "choose black")
 	if game.new_game_confirmation_overlay.visible:
 		await _tap(game.new_game_confirmation_confirm_button, "confirm color change after AI opening")
+		driver.step("confirmation closes", await driver.wait_for(func(): return not game.new_game_confirmation_overlay.visible))
 	await _settle()
 	driver.expect_equal("black player selected", game.player_stone, EngineRules.BLACK)
 	driver.end()
@@ -239,6 +268,22 @@ func _local_match() -> void:
 	var ads_before := ad_requests
 	await _open_settings()
 	await _choice("opponent_mode_buttons", "local")
+	await _choice("board_size_buttons", "8")
+	await _close_settings()
+	await _tap(game.cell_buttons[2][3], "play D3")
+	await _settle()
+	driver.step("D3 updates the black and white chips", game.player_chip.value == 4 and game.ai_chip.value == 1)
+	await _tap(game.cell_buttons[2][2], "play C3")
+	await _settle()
+	driver.step("C3 evens the two chips", game.player_chip.value == 3 and game.ai_chip.value == 3)
+	var marks: Array[String] = []
+	for row in range(8):
+		for col in range(8):
+			if game.cell_hint_views[row][col].visible:
+				marks.append(game.move_coordinate(col, row))
+	driver.expect_equal("legal marks after C3", marks, ["B3", "C4", "F5", "E6"])
+	await driver.shot("05b-two-moves")
+	await _open_settings()
 	await _choice("variant_buttons", "anti")
 	driver.expect_equal("anti variant selected", game._current_variant(), "anti")
 	await _choice("board_size_buttons", "10")
@@ -258,9 +303,11 @@ func _local_match() -> void:
 	driver.step("result share delivered to platform boundary", shares.size() == 1 and not shares[0].is_empty())
 	await _tap(game.result_move_list_button, "results move list")
 	driver.expect_equal("complete chronological move list", game.move_list_rows.size(), game.state.move_history.size())
+	await driver.shot("06a-move-list")
 	await _tap(game.move_list_close_button, "close results move list")
 	await _tap(game.result_replay_button, "start replay")
 	driver.step("replay active", game.replay_active)
+	await driver.shot("06b-replay")
 	await _tap(game.replay_next_button, "replay next")
 	driver.expect_equal("replay advances", game.replay_step, 1)
 	await _tap(game.replay_previous_button, "replay previous")

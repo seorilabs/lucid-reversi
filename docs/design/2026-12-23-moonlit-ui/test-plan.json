@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "level": "L3",
+  "baseline": "v2.2.12",
+  "changedFeatures": [
+    "first-run-tutorial",
+    "ai-match",
+    "local-match",
+    "anti-reversi",
+    "puzzles",
+    "results-replay",
+    "settings-localization",
+    "visual-customization",
+    "accessibility",
+    "audio-haptics",
+    "native-shell"
+  ],
+  "environments": ["dev"],
+  "redesign": true,
+  "foundationRerun": true,
+  "floorOverrides": [],
+  "release": null
+}
