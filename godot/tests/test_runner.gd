@@ -4374,6 +4374,8 @@ func _test_board_coordinate_labels() -> bool:
 		and (main.board_row_labels[0] as Label).text == "1" \
 		and (main.board_row_labels[7] as Label).text == "8"
 
+	# 백의 좌표를 확인했으므로 판 크기를 바꿀 때는 AI가 첫 수를 두지 않게 한다.
+	main.player_stone = ReversiEngine.BLACK
 	main._set_board_size_from_choice("6")
 	await get_tree().process_frame
 	var six_size_ok: bool = main.board_column_labels.size() == 6 \
