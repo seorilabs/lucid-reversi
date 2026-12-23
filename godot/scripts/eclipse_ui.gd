@@ -121,6 +121,8 @@ static func scores(parent: Control, left: bool, pixels: int) -> Dictionary:
 	chip.size = Vector2(257, 96)
 	parent.add_child(chip)
 	var row: HBoxContainer = chip.get_node("Row")
+	# 257px 안에 돌 92, 여백 10, 일본어 이름 70, 점수 70, 간격 5씩 세 곳을 둔다.
+	row.add_theme_constant_override("separation", 5)
 	var stone: TextureRect = row.get_node("Icon")
 	stone.custom_minimum_size = Vector2(92, 92)
 	var score: Label = row.get_node("Value")
@@ -128,7 +130,7 @@ static func scores(parent: Control, left: bool, pixels: int) -> Dictionary:
 	score.add_theme_font_size_override("font_size", pixels)
 	score.add_theme_color_override("font_color", Ivory if left else Ink)
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	score.custom_minimum_size.x = 76
+	score.custom_minimum_size.x = 70
 	var info := caption("", Rect2(), 22, Ivory if left else Ink)
 	info.add_theme_constant_override("outline_size", 0)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -4485,6 +4485,13 @@ func _test_eclipse_feedback() -> bool:
 	var hundred_ok: bool = main.player_score_label.text == "100" and main.player_score_label.get_global_rect().end.x <= main.ai_score_label.get_global_rect().position.x - 116
 	var names_ok: bool = main.player_info_label.get_global_rect().position.x - main.player_stone_view.get_global_rect().end.x >= 20.0 \
 		and main.ai_stone_view.get_global_rect().position.x - main.ai_info_label.get_global_rect().end.x >= 20.0
+	main.state.settings.locale = "ja"
+	main.state.settings.opponent_mode = "local"
+	main._build_ui()
+	main._render()
+	await get_tree().process_frame
+	var local_ok: bool = main.player_chip.size.x <= 257 and main.ai_chip.size.x <= 257 \
+		and main.player_score_label.get_global_rect().end.x <= main.ai_score_label.get_global_rect().position.x - 130
 	_rm_user(main._save_path)
 	_rm_user(main._prefs_path)
 	main.queue_free()
@@ -4493,6 +4500,7 @@ func _test_eclipse_feedback() -> bool:
 		and _assert(focus_ok and sound_ok, "AC3: modal returns focus and silent board cells skip tap SFX")
 		and _assert(names_ok, "AC3: a brass rim separates names and stones in both seats")
 		and _assert(hundred_ok, "AC3: 100 stones fit beside the moon at maximum text size")
+		and _assert(local_ok, "AC3: Japanese player names and 100 stones keep both seats inside their frames")
 	)
 
 
