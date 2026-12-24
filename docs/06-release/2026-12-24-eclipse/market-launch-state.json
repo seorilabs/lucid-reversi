@@ -1,0 +1,383 @@
+{
+  "schemaVersion": 1,
+  "app": {
+    "name": "Lucid Reversi",
+    "repo": "seorilabs/lucid-reversi",
+    "sourceRevision": "f1b1e7ea7e209926561c6430450d994d2ac306d4"
+  },
+  "release": {
+    "version": "2.3.0",
+    "tag": "v2.3.0",
+    "objective": "public_live",
+    "countries": [
+      "Play 기존 172개 국가 코드와 나머지 국가 설정",
+      "App Store 기존 174개 지역",
+      "앱인토스 대한민국"
+    ],
+    "rolloutMode": "기존 지역 전체 공개. Google Play 100%, App Store 승인 후 자동 출시, 앱인토스 검토 승인 후 콘솔 출시"
+  },
+  "deploymentApproval": {
+    "status": "approved",
+    "markets": [
+      "google_play",
+      "app_store",
+      "apps_in_toss"
+    ],
+    "objective": "public_live",
+    "approvedAt": "2026-12-24T00:36:23+09:00",
+    "evidence": [
+      "https://github.com/seorilabs/lucid-reversi/pull/174",
+      "https://github.com/seorilabs/lucid-reversi/pull/175",
+      "공개 승인 기록 시각은 출시 계획 병합 시각이다. 두 검사 대체는 09시 21분에 반영했다."
+    ]
+  },
+  "commonGates": {
+    "candidate": {
+      "status": "pass",
+      "evidence": [
+        "https://github.com/seorilabs/lucid-reversi/releases/tag/v2.3.0"
+      ],
+      "checkedAt": "2026-12-24T09:29:29+09:00",
+      "blocker": null
+    },
+    "quality": {
+      "status": "pass",
+      "evidence": [
+        "https://github.com/seorilabs/lucid-reversi/actions/runs/51472208569",
+        "https://github.com/seorilabs/lucid-reversi/pull/175",
+        "후보 커밋의 L3 전체 회귀와 마켓별 3단계 중앙 검사 통과"
+      ],
+      "checkedAt": "2026-12-24T09:29:29+09:00",
+      "blocker": null
+    },
+    "production_dependencies": {
+      "status": "pass",
+      "evidence": [
+        "https://github.com/seorilabs/lucid-reversi/actions/runs/51473109640",
+        "https://github.com/seorilabs/lucid-reversi/actions/runs/51473110759",
+        "https://github.com/seorilabs/lucid-reversi/actions/runs/51473112377",
+        "로그인, 구매, 게임 서버 의존성 없음. 기존 광고 설정을 유지하고 시작 화면과 광고 앱 식별자를 대조했다."
+      ],
+      "checkedAt": "2026-12-24T09:42:16+09:00",
+      "blocker": null
+    },
+    "observability": {
+      "status": "pass",
+      "evidence": [
+        "https://github.com/seorilabs/lucid-reversi/actions/runs/51473109640",
+        "https://github.com/seorilabs/lucid-reversi/actions/runs/51473110759",
+        "https://github.com/seorilabs/lucid-reversi/actions/runs/51473112377",
+        "세 빌드에서 GA4 설정 파일 복원 완료를 확인했다. 실제 사용자 이벤트 수신 여부는 별도다."
+      ],
+      "checkedAt": "2026-12-24T09:42:16+09:00",
+      "blocker": null
+    }
+  },
+  "markets": {
+    "google_play": {
+      "objective": "public_live",
+      "state": "submission",
+      "identity": {
+        "applicationId": "com.etlegame.reversi",
+        "version": "2.3.0",
+        "build": "55"
+      },
+      "gates": {
+        "candidate": {
+          "status": "pass",
+          "evidence": [
+            "https://github.com/seorilabs/lucid-reversi/releases/tag/v2.3.0",
+            "https://github.com/seorilabs/lucid-reversi/pull/175"
+          ],
+          "checkedAt": "2026-12-24T09:29:29+09:00",
+          "blocker": null
+        },
+        "artifact": {
+          "status": "pass",
+          "evidence": [
+            "https://github.com/seorilabs/lucid-reversi/actions/runs/51473110759",
+            "AAB SHA256 274689aa50b4eb407268fd112664aa4f9285753b2e19778cfbda7cf07dc6ab89",
+            "Play가 생성한 APK의 서명, 패키지명, SDK 36, 버전 코드 55를 대조했다. 실행용 패키지에 광고 앱 식별자와 AD_ID 권한이 있다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "upload": {
+          "status": "pass",
+          "evidence": [
+            "https://github.com/seorilabs/lucid-reversi/actions/runs/51473110759",
+            "Android Publisher 번들 55의 SHA256과 빌드 기록이 일치한다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "processing": {
+          "status": "pass",
+          "evidence": [
+            "내부 트랙 55가 completed이며 콘솔에서 내부 테스터에게 제공됨을 확인했다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "qa": {
+          "status": "pass",
+          "evidence": [
+            "https://github.com/seorilabs/lucid-reversi/actions/runs/51472208569",
+            "https://github.com/seorilabs/lucid-reversi/blob/f1b1e7ea7e209926561c6430450d994d2ac306d4/docs/06-release/2026-12-24-eclipse/README.md",
+            "실기기 대체 승인 범위에서 검사 완료"
+          ],
+          "checkedAt": "2026-12-24T09:29:29+09:00",
+          "blocker": null
+        },
+        "metadata": {
+          "status": "pass",
+          "evidence": [
+            "screenshots.json",
+            "en-US, ko-KR, ja-JP 출시 문구와 휴대전화 이미지 각 5장, 기존 태블릿 2종 각 3장의 저장값과 순서를 확인했다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "policy": {
+          "status": "pass",
+          "evidence": [
+            "콘솔 정책 문제와 미처리 선언 없음. 무료 보드 게임과 기존 173개 국가 및 지역을 유지한다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "submission": {
+          "status": "pass",
+          "evidence": [
+            "https://github.com/seorilabs/lucid-reversi/actions/runs/51474711275",
+            "2026-12-24 09시 38분 KST 제출 84에서 v2.3.0 전체 출시와 등록정보 5개 변경이 검토 중이다. 관리형 게시는 꺼져 있다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "approval": {
+          "status": "pending",
+          "evidence": [],
+          "checkedAt": null,
+          "blocker": null
+        },
+        "release": {
+          "status": "pending",
+          "evidence": [],
+          "checkedAt": null,
+          "blocker": null
+        },
+        "live_smoke": {
+          "status": "pending",
+          "evidence": [],
+          "checkedAt": null,
+          "blocker": null
+        }
+      }
+    },
+    "app_store": {
+      "objective": "public_live",
+      "state": "submission",
+      "identity": {
+        "applicationId": "com.etlegame.reversi",
+        "version": "2.3.0",
+        "build": "2003000"
+      },
+      "gates": {
+        "candidate": {
+          "status": "pass",
+          "evidence": [
+            "https://github.com/seorilabs/lucid-reversi/releases/tag/v2.3.0",
+            "https://github.com/seorilabs/lucid-reversi/pull/175"
+          ],
+          "checkedAt": "2026-12-24T09:29:29+09:00",
+          "blocker": null
+        },
+        "artifact": {
+          "status": "pass",
+          "evidence": [
+            "https://github.com/seorilabs/lucid-reversi/actions/runs/51473109640",
+            "Xcode 아카이브의 번들 식별자와 빌드 번호 검증을 통과했다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "upload": {
+          "status": "pass",
+          "evidence": [
+            "https://github.com/seorilabs/lucid-reversi/actions/runs/51473109640",
+            "2.3.0 (2003000) 업로드 성공. iOS 26.5 SDK에 대해 향후 요구사항 경고 90725가 있었다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "processing": {
+          "status": "pass",
+          "evidence": [
+            "App Store Connect 2003000 VALID. 내부 TestFlight 그룹의 빌드 목록에서 직접 확인했다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "qa": {
+          "status": "pass",
+          "evidence": [
+            "https://github.com/seorilabs/lucid-reversi/actions/runs/51472208569",
+            "https://github.com/seorilabs/lucid-reversi/blob/f1b1e7ea7e209926561c6430450d994d2ac306d4/docs/06-release/2026-12-24-eclipse/README.md",
+            "실기기 대체 승인 범위에서 검사 완료"
+          ],
+          "checkedAt": "2026-12-24T09:29:29+09:00",
+          "blocker": null
+        },
+        "metadata": {
+          "status": "pass",
+          "evidence": [
+            "screenshots.json",
+            "한국어와 영어의 이름, 부제, 설명, 키워드, 지원 및 개인정보 처리방침 주소, 출시 문구를 대조했다. iPhone 및 iPad 스크린샷 총 12장의 순서와 처리 결과를 확인했다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "policy": {
+          "status": "pass",
+          "evidence": [
+            "iOS 결과 공유는 클립보드 복사 기능이다. 미입력 상태였던 socialMedia를 false로 저장했다. 무료 배포 174개 지역과 비면제 암호화 미사용을 확인했다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "submission": {
+          "status": "pass",
+          "evidence": [
+            "버전 b1c7f9fc-d2a0-41dc-953d-979ffdc51ef9, 빌드 2003000",
+            "심사 ebc078f9-e8da-4876-8e3e-13febff6b220, 2026-12-24 09시 39분 KST WAITING_FOR_REVIEW. 승인 후 자동 공개한다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "approval": {
+          "status": "pending",
+          "evidence": [],
+          "checkedAt": null,
+          "blocker": null
+        },
+        "release": {
+          "status": "pending",
+          "evidence": [],
+          "checkedAt": null,
+          "blocker": null
+        },
+        "live_smoke": {
+          "status": "pending",
+          "evidence": [],
+          "checkedAt": null,
+          "blocker": null
+        }
+      }
+    },
+    "apps_in_toss": {
+      "objective": "public_live",
+      "state": "live_smoke",
+      "identity": {
+        "applicationId": "lucid-reversi",
+        "version": "2.3.0",
+        "build": "20261224-10"
+      },
+      "gates": {
+        "candidate": {
+          "status": "pass",
+          "evidence": [
+            "https://github.com/seorilabs/lucid-reversi/releases/tag/v2.3.0",
+            "https://github.com/seorilabs/lucid-reversi/pull/175"
+          ],
+          "checkedAt": "2026-12-24T09:29:29+09:00",
+          "blocker": null
+        },
+        "artifact": {
+          "status": "pass",
+          "evidence": [
+            "https://github.com/seorilabs/lucid-reversi/actions/runs/51473112377",
+            ".ait SHA256 ac3a085eca224ae6d3eeb4ccdbca68b6d10bd589edc8fb5ecb0e2be74024fcd4"
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "upload": {
+          "status": "pass",
+          "evidence": [
+            "https://github.com/seorilabs/lucid-reversi/actions/runs/51473112377",
+            "배포 결과와 콘솔 20261224-10의 커밋, 해시, 배포 ID가 일치한다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "processing": {
+          "status": "pass",
+          "evidence": [
+            "콘솔 20261224-10의 테스트 QR과 비공개 진입 경로 확인. 테스트 푸시 전송과 기기 실행은 하지 않았다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "qa": {
+          "status": "pass",
+          "evidence": [
+            "https://github.com/seorilabs/lucid-reversi/actions/runs/51472208569",
+            "https://github.com/seorilabs/lucid-reversi/blob/f1b1e7ea7e209926561c6430450d994d2ac306d4/docs/06-release/2026-12-24-eclipse/README.md",
+            "실기기 대체 승인 범위에서 검사 완료"
+          ],
+          "checkedAt": "2026-12-24T09:29:29+09:00",
+          "blocker": null
+        },
+        "metadata": {
+          "status": "pass",
+          "evidence": [
+            "기존 등록 이름, 설명, 카테고리, 로고, 썸네일, 스크린샷 3장을 확인했다. 새 스크린샷 3장의 앱 정보 심사는 버전 심사와 별도이고 아직 신청하지 않았다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "policy": {
+          "status": "pass",
+          "evidence": [
+            "기존 등록 게임의 등급과 이용 범위를 유지했다. 새 사업자 동의는 제출하지 않았다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "submission": {
+          "status": "pass",
+          "evidence": [
+            "2026-12-24 09시 33분 KST 20261224-10 검토 요청 후 검토 중 상태를 확인했다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "approval": {
+          "status": "pass",
+          "evidence": [
+            "2026-12-24 09시 40분 KST 콘솔에서 20261224-10이 출시 준비됨으로 변경됐다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "release": {
+          "status": "pass",
+          "evidence": [
+            "전체 사용자 대상 출시를 실행하고 2026-12-24 09시 40분 KST 현재 출시됨을 확인했다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        },
+        "live_smoke": {
+          "status": "pass",
+          "evidence": [
+            "공개 후 앱 출시 화면을 다시 열어 lucid-reversi의 현재 버전 20261224-10과 v2.3.0 커밋 및 해시를 대조했다. 기기에서 공개본을 실행하지 않았다."
+          ],
+          "checkedAt": "2026-12-24T09:42:16+09:00",
+          "blocker": null
+        }
+      }
+    }
+  }
+}
