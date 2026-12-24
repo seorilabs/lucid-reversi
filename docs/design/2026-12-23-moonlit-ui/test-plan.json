@@ -18,7 +18,18 @@
   "environments": ["dev"],
   "redesign": true,
   "foundationRerun": true,
-  "floorOverrides": [],
+  "floorOverrides": [
+    {
+      "rule": "platform",
+      "featureId": "native-shell",
+      "reason": "2026-12-24 사용자 승인. 대국 UI와 시작 이미지 변경에 한해 실기기 검사를 L3 렌더링, 공유 호출 경계 및 마켓별 시작 화면 패키지 검사로 대체한다. 공유 연동과 권한은 유지한다."
+    },
+    {
+      "rule": "platform",
+      "featureId": "native-admob",
+      "reason": "2026-12-24 사용자 승인. SDK와 광고 호출 구현 변경 없이 시작 화면 설정이 export 경로에 포함됐다. 실기기 검사를 L3 광고 요청 회귀, 호출 경계, Android 매니페스트와 iOS 광고 설정 및 앱인토스 브리지 검사로 대체한다."
+    }
+  ],
   "release": {
     "markets": ["google-play", "app-store", "apps-in-toss"],
     "until": "public"
