@@ -1,6 +1,20 @@
-# 루시드 리버시 월식 대결 출시 계획
+# 루시드 리버시 월식 대결 2.3.0
 
 2026-12-24 사용자가 [월식 대결](../../design/2026-12-23-moonlit-ui/design.md)의 [개발 검수](../../qa/2026-12-23-moonlit-ui/README.md)와 [PR 173](https://github.com/seorilabs/lucid-reversi/pull/173) 병합을 확인한 뒤 “승인한다. 출시까지 진행해라”라고 지시했다. 기존 Google Play와 App Store, 앱인토스에서 심사와 공개까지 진행한다. [테스트 계획](../../design/2026-12-23-moonlit-ui/test-plan.json)에 공개 범위를 반영했다. 가격, 지역, 광고 정책, 로그인 및 결제는 변경하지 않는다.
+
+## 12월 24일 오전 9시 42분 출시 기록
+
+앱인토스에서 모든 사용자에게 공개했다. Google Play와 App Store는 심사를 기다린다. [진행 원장](market-launch-state.json)에 각 검사의 결과를 기록했다. 시각은 한국 기준이다.
+
+| 마켓 | 접수와 확인 결과 | 다음 단계 |
+|---|---|---|
+| Google Play | [내부 배포](https://github.com/seorilabs/lucid-reversi/actions/runs/51473110759)한 55를 [프로덕션 100%로 승격](https://github.com/seorilabs/lucid-reversi/actions/runs/51474711275)했다. 09시 38분 제출 84에서 프로덕션과 스크린샷 변경 5건을 함께 검토 중이다. 등록정보만 담은 제출 83은 취소 상태다. | 관리형 게시가 꺼져 있다. 승인 후 173개 국가 및 지역에 공개되는지 확인한다. |
+| App Store | [아카이브와 업로드](https://github.com/seorilabs/lucid-reversi/actions/runs/51473109640)한 2003000이 VALID이고 내부 TestFlight 그룹에 있다. 심사 건 `ebc078f9-e8da-4876-8e3e-13febff6b220`에는 이 빌드만 연결했다. 09시 39분 WAITING_FOR_REVIEW로 접수됐다. | 승인 후 자동 공개한다. 기존 174개 지역의 판매 가능 상태와 공개 버전을 확인한다. |
+| 앱인토스 | [배포](https://github.com/seorilabs/lucid-reversi/actions/runs/51473112377)한 20261224-10의 검토 승인 후 09시 40분 모든 사용자에게 출시했다. 콘솔을 다시 열어 현재 공개 버전과 해시를 확인했다. | 기존 앱 소개 스크린샷은 유지했다. 교체에는 별도 사업자 확인과 앱 정보 검토가 필요하다. |
+
+[태그 발급](https://github.com/seorilabs/lucid-reversi/actions/runs/51472949029)에서 확정된 [v2.3.0](https://github.com/seorilabs/lucid-reversi/releases/tag/v2.3.0)의 커밋은 `f1b1e7ea7e209926561c6430450d994d2ac306d4`다. [후보 검사](https://github.com/seorilabs/lucid-reversi/actions/runs/51472208569)에서 15개 기능의 7개 시나리오를 headless와 실제 렌더링으로 각 456단계씩 통과했다. 마켓마다 빌드 전, 업로드 전, 공개 전 중앙 검증을 통과했다. 실기기에서 게임과 광고를 실행하지 않았다.
+
+[최종 출시 노트](https://github.com/seorilabs/lucid-reversi/releases/download/v2.3.0/release-notes.json)의 SHA256은 `37a2a45c8b452a46da2b2291cbacb78d471a7cb06f6ee20a80cb067073784ba2`다. Play 세 언어와 App Store 두 언어의 저장 문구를 원본과 대조했다. Play 스크린샷 21개 자리와 App Store 12장의 처리 결과를 확인했다. Apple의 심사 항목 등록 과정에서 연령등급 질문이 누락됐다는 오류가 발생했다. iOS에서 대국 결과를 클립보드로 복사하고 소셜 미디어 기능을 제공하지 않는 것을 확인해 해당 항목을 입력했다. 2027년 4월부터 적용될 SDK 요건에 관한 경고 90725가 남았다.
 
 ## 마켓별 기준
 
@@ -10,7 +24,7 @@
 | App Store | 앱 `994468960`, 2.2.8(2002008) 판매 가능. 174개 지역에 무료로 제공 | 처리 완료와 내부 TestFlight 그룹을 확인한 뒤 심사에 제출하고 승인 후 자동 공개한다. |
 | 앱인토스 | `lucid-reversi`. [마지막 출시 기록](../../05-markets/apps-in-toss.md)은 2.2.10 | 콘솔의 현재 서비스 상태와 대상 앱을 대조하고 새 번들의 배포 ID와 심사, 공개 상태를 확인한다. |
 
-신규 마켓 등록과 별도 웹 배포는 포함하지 않는다. [버전 계산](https://github.com/seorilabs/lucid-reversi/actions/runs/51367941456)의 예정 태그는 `v2.3.0`이다. 실제 번호와 기준 커밋은 태그 발급 시 원장이 확정한다. 이 계획과 자료는 신규 버전이 업로드되거나 공개됐다는 기록이 아니다.
+신규 마켓 등록과 별도 웹 배포는 포함하지 않았다.
 
 ## 검증
 
